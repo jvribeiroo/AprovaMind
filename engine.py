@@ -8,6 +8,12 @@ SETS = {
     "missao": ("m1", "m2", "m3", "m4", "m5"),
     "simulado": ("s1", "s2", "s3", "s4", "s5", "s6"),
 }
+ADMIN_SETS = {
+    "diagnostico": ("ad-d1", "d2", "d3"),
+    "missao": ("ad-m1", "ad-m2", "ad-m3", "m4", "m5"),
+    "simulado": ("ad-s1", "ad-s2", "ad-s3", "ad-s4", "s5", "s6"),
+}
+PROGRESS_KEYS = ("runs", "attempts", "cards", "errors")
 TITLES = {"diagnostico": "Diagnóstico inicial", "missao": "Missão de estudo", "simulado": "Simulado parcial"}
 INTERVALS = (1, 3, 7, 15, 30, 60)
 
@@ -21,6 +27,18 @@ def fresh_state():
         "exam": None, "minutes": 60, "days": 6, "goal": 95,
         "runs": {}, "attempts": [], "cards": {}, "errors": {},
     }
+
+
+def select_exam(state, exam):
+    current = state["exam"]
+    if current == exam:
+        return
+    archive = state.setdefault("track_progress", {})
+    if current:
+        archive[current] = {key: state[key] for key in PROGRESS_KEYS}
+    previous = archive.pop(exam, fresh_state())
+    state.update({key: previous[key] for key in PROGRESS_KEYS})
+    state["exam"] = exam
 
 
 def plan(state):
@@ -63,10 +81,11 @@ def recommendation(state):
 
 
 def question_ids(state, mode):
+    sets = ADMIN_SETS if state["exam"] == "administrativa" else SETS
     if mode != "missao":
-        return SETS[mode]
+        return sets[mode]
     missed = {a["subject"] for a in state["attempts"] if a["mode"] == "diagnostico" and not a["correct"]}
-    return tuple(sorted(SETS[mode], key=lambda key: QUESTIONS[key][0] not in missed))
+    return tuple(sorted(sets[mode], key=lambda key: QUESTIONS[key][0] not in missed))
 
 
 def answer(state, mode, qid, choice, confidence):

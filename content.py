@@ -60,3 +60,55 @@ MATERIAL = (
     ("Selic e compulsório", "Juros mais altos tendem a moderar a demanda ao encarecer o crédito. Um compulsório maior restringe a parcela de recursos disponíveis para usos livres. Os efeitos finais sobre a inflação dependem do contexto."),
 )
 CONFIDENCE = ("Tenho certeza", "Estou em dúvida", "Chutei", "Não sei responder")
+
+EXAMS["bancaria"] = {
+    "title": "Concursos bancários",
+    "role": "Preparação geral",
+    "subjects": {
+        "bancos": ("Conhecimentos Bancários", 6, 1, [
+            "Sistema Financeiro Nacional", "Política monetária", "Crédito bancário",
+            "Produtos bancários", "Transformação digital",
+        ]),
+        "matematica": (*EXAMS["bnb-2024"]["subjects"]["matematica"][:1], 2, 1,
+                       EXAMS["bnb-2024"]["subjects"]["matematica"][3]),
+        "portugues": (*EXAMS["bnb-2024"]["subjects"]["portugues"][:1], 2, 1,
+                      EXAMS["bnb-2024"]["subjects"]["portugues"][3]),
+    },
+}
+EXAMS["administrativa"] = {
+    "title": "Concursos administrativos",
+    "role": "Preparação geral",
+    "subjects": {
+        "administracao": ("Administração", 6, 1, ["Planejamento", "Processo administrativo gerencial", "Qualidade", "Gestão de processos"]),
+        **{key: EXAMS["bancaria"]["subjects"][key] for key in ("matematica", "portugues")},
+    },
+}
+QUESTIONS.update({
+    "ad-d1": ("administracao", "Planejamento", "Qual pergunta o planejamento estratégico ajuda a responder?",
+              ("Quem vai digitar o relatório de hoje?", "Aonde a organização quer chegar nos próximos anos?", "Qual pasta contém o formulário atual?"),
+              1, "O planejamento estratégico estabelece direção e objetivos amplos. As outras duas opções tratam de tarefas operacionais."),
+    "ad-m1": ("administracao", "Processo administrativo gerencial", "Uma equipe distribui responsabilidades para executar um plano. Qual função gerencial predomina?",
+              ("Organização", "Controle", "Planejamento"), 0, "Organizar envolve distribuir tarefas, recursos e responsabilidades. Planejar define objetivos e controlar compara resultados."),
+    "ad-m2": ("administracao", "Qualidade", "No PDCA, em qual etapa se comparam os resultados obtidos com os resultados esperados?",
+              ("Plan", "Check", "Do"), 1, "Check corresponde a verificar os resultados. Plan prepara a ação e Do executa o que foi planejado."),
+    "ad-m3": ("administracao", "Gestão de processos", "Antes de redesenhar o atendimento, a equipe quer entender como ele funciona hoje. Qual ação atende ao objetivo?",
+              ("Publicar o novo fluxo", "Definir a meta anual", "Mapear o fluxo atual"), 2, "Mapear o fluxo atual evidencia etapas, responsáveis e pontos de espera. A publicação do novo fluxo vem após o redesenho."),
+    "ad-s1": ("administracao", "Planejamento", "Uma equipe define entregas para a próxima semana. Que tipo de planejamento está mais diretamente envolvido?",
+              ("Estratégico", "Operacional", "Institucional de longo prazo"), 1, "O planejamento operacional detalha atividades e entregas de curto prazo."),
+    "ad-s2": ("administracao", "Processo administrativo gerencial", "O gestor compara o volume produzido com a meta do mês. Qual função está exercendo?",
+              ("Controle", "Organização", "Direção"), 0, "O controle mede resultados, identifica desvios e permite orientar medidas corretivas."),
+    "ad-s3": ("administracao", "Qualidade", "A equipe testou um novo procedimento e verificou que ele resolveu o problema. Qual etapa do PDCA incorpora a mudança à rotina?",
+              ("Plan", "Do", "Act"), 2, "Na etapa Act, a equipe pode padronizar a melhoria validada ou corrigir a abordagem se o teste falhar."),
+    "ad-s4": ("administracao", "Gestão de processos", "Em um fluxo de atendimento em que os pedidos acumulam sempre na aprovação, o primeiro ponto a investigar é qual?",
+              ("O nome da equipe", "A capacidade da etapa de aprovação", "A cor do formulário"), 1, "O acúmulo indica que a capacidade de aprovação pode limitar o fluxo. É preciso medir a demanda e o tempo dessa etapa."),
+})
+
+ADMIN_MATERIAL = (
+    ("Níveis de planejamento", "O planejamento estratégico define a direção da organização. O tático traduz essa direção em planos para áreas. O operacional detalha atividades, prazos e entregas."),
+    ("Funções gerenciais", "Planejar define objetivos e ações. Organizar distribui recursos e responsabilidades. Dirigir coordena e orienta a execução. Controlar compara o resultado com o esperado e orienta ajustes."),
+    ("PDCA e processos", "Planeje a mudança, execute um teste, verifique o resultado e aja sobre o que aprendeu. Antes de melhorar um processo, mapeie como ele ocorre e onde há atrasos ou retrabalho."),
+)
+
+
+def material_for(exam):
+    return ADMIN_MATERIAL if exam == "administrativa" else MATERIAL

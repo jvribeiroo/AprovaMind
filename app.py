@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 import engine
 import storage
 import views
-from content import EXAMS, MATERIAL, QUESTIONS
+from content import EXAMS, QUESTIONS, material_for
 
 
 def update(conn, account, state, action, data):
@@ -25,7 +25,7 @@ def update(conn, account, state, action, data):
         conn.execute("DELETE FROM sessions WHERE csrf=?", (csrf,))
         return "/"
     if action == "/configurar":
-        exam = state["exam"] or data.get("exam")
+        exam = data.get("exam") or state["exam"]
         if exam not in EXAMS:
             raise ValueError("Selecione um concurso.")
         for field, low, high in (("minutes", 15, 600), ("days", 1, 7), ("goal", 1, 100)):
@@ -33,7 +33,7 @@ def update(conn, account, state, action, data):
             if not low <= value <= high:
                 raise ValueError("Confira sua disponibilidade e sua meta.")
             state[field] = value
-        state["exam"] = exam
+        engine.select_exam(state, exam)
         return "/plano"
     if not state["exam"]:
         return "/"
@@ -45,7 +45,7 @@ def update(conn, account, state, action, data):
             "ids": engine.question_ids(state, mode), "index": 0, "feedback": False,
         })
         destination = "/estudar/" + mode
-        if run.get("done") or run["ids"][run["index"]] != data.get("qid"):
+        if run.get("done") or run["ids"][run["index"]] != data.get("qid") or data.get("exam", state["exam"]) != state["exam"]:
             return destination
         if action == "/responder" and not run["feedback"]:
             attempt = engine.answer(state, mode, data["qid"], int(data["choice"]), int(data["confidence"]))
@@ -65,10 +65,11 @@ def update(conn, account, state, action, data):
     if action == "/cartao":
         preset = None
         if "material" in data:
+            materials = material_for(state["exam"])
             index = int(data["material"])
-            if index not in range(len(MATERIAL)):
+            if index not in range(len(materials)):
                 raise ValueError("Material inválido.")
-            front, back = MATERIAL[index]
+            front, back = materials[index]
             preset = f"material-{index}"
         elif "error" in data:
             qid = data["error"]
@@ -147,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/edital":
             content = views.edital(state)
         elif path == "/materiais":
-            content = views.materials(csrf)
+            content = views.materials(state, csrf)
         elif path == "/erros":
             content = views.errors_page(state, csrf)
         elif path == "/revisar" or path.startswith("/revisar/"):

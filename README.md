@@ -1,6 +1,6 @@
 # AprovaMind
 
-Aplicação local de preparação para concursos públicos. O piloto acompanha a jornada de Analista Bancário 1 do Banco do Nordeste com o edital histórico de 2024.
+Aplicação local de preparação para concursos públicos. A preparação oferece duas trilhas introdutórias, Bancária e Administrativa, e o piloto específico de Analista Bancário 1 do Banco do Nordeste com o edital histórico de 2024. Troque a trilha em Meu plano. O progresso é preservado separadamente para cada seleção.
 
 ## Executar
 
@@ -19,7 +19,7 @@ O banco SQLite é criado ao lado do código. Para escolher outro banco, configur
 - Escolha o cargo e use os padrões de 60 minutos por dia, seis dias por semana e meta de 95%, ou ajuste os valores.
 - Responda ao diagnóstico para recalcular a divisão do ciclo. A missão prioriza disciplinas com erros no diagnóstico.
 - Use **Continuar meus estudos** para abrir a próxima atividade ou retomar uma questão já respondida com a correção ainda aberta.
-- Estude 14 questões autorais, distribuídas em diagnóstico, missão e simulado parcial. A correção do simulado aparece na conclusão.
+- No piloto do BNB, estude 14 questões autorais, distribuídas em diagnóstico, missão e simulado parcial. A correção do simulado aparece na conclusão.
 - Consulte o caderno de erros e o resumo de SFN e política monetária. Crie cartões próprios ou a partir dos materiais e dos erros.
 - Classifique cada cartão revelado para definir o próximo intervalo de revisão.
 
