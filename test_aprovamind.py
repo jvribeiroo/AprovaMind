@@ -1,0 +1,128 @@
+import http.cookiejar
+import os
+import re
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from datetime import datetime, timezone
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import HTTPCookieProcessor, build_opener
+
+import engine
+
+
+class RulesTest(unittest.TestCase):
+    def test_cycle_keeps_available_time_and_adjusts_for_diagnostic(self):
+        state = engine.fresh_state()
+        state.update(exam="bnb-2024", minutes=47, days=5)
+        before = dict(engine.plan(state))
+        engine.answer(state, "diagnostico", "d2", 0, 0)
+        after = dict(engine.plan(state))
+        self.assertEqual(sum(after.values()), 235)
+        math = "Matemática/Raciocínio Lógico e Quantitativo"
+        self.assertGreater(after[math], before[math])
+        self.assertEqual(engine.question_ids(state, "missao")[0], "m4")
+
+    def test_review_intervals(self):
+        now = datetime(2026, 12, 7, tzinfo=timezone.utc)
+        card = {"stage": -1}
+        engine.review(card, "good", now)
+        self.assertEqual(card["due"], "2026-12-08T00:00:00+00:00")
+        engine.review(card, "again", now)
+        self.assertEqual(card["due"], "2026-12-07T00:10:00+00:00")
+
+
+class JourneyTest(unittest.TestCase):
+    def test_persistent_journey_and_account_isolation(self):
+        with tempfile.TemporaryDirectory() as directory, socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+            probe.close()
+            base = f"http://127.0.0.1:{port}"
+
+            def start():
+                server = subprocess.Popen(
+                    [sys.executable, "app.py", "--port", str(port)],
+                    env={**os.environ, "APROVAMIND_DB": directory + "/test.sqlite3"},
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
+                self.addCleanup(server.wait, timeout=3)
+                self.addCleanup(server.terminate)
+                for _ in range(50):
+                    try:
+                        with socket.create_connection(("127.0.0.1", port), timeout=.1):
+                            return server
+                    except OSError:
+                        time.sleep(.04)
+                self.fail("O servidor local não iniciou")
+
+            def request(path="/", data=None, browser=None):
+                client = browser or student
+                with client.open(base + path, urlencode(data).encode() if data is not None else None) as response:
+                    return response.read().decode()
+
+            def csrf(page):
+                return re.search(r'name="csrf" value="([^"]+)', page).group(1)
+
+            def post(path, page, browser=None, **data):
+                return request(path, {**data, "csrf": csrf(page)}, browser)
+
+            server = start()
+            student = build_opener(HTTPCookieProcessor(http.cookiejar.CookieJar()))
+            other = build_opener(HTTPCookieProcessor(http.cookiejar.CookieJar()))
+            credentials = {"email": "aluno@example.test", "password": "senha-longuissima"}
+            page = post("/cadastro", request(), name="João", **credentials)
+            page = post("/configurar", page, exam="bnb-2024", minutes=60, days=6, goal=95)
+            self.assertIn("Tempo por disciplina", page)
+            self.assertIn("80 pontos", request("/edital"))
+            path = "/estudar/diagnostico"
+            page = request(path)
+            self.assertNotIn("Gabarito", page)
+            values = dict(mode="diagnostico", qid="d1")
+            page = post("/responder", page, **values, choice=0, confidence=0)
+            self.assertIn("Gabarito", page)
+            post("/responder", page, **values, choice=0, confidence=0)
+            self.assertIn("1 erro(s)", request("/erros"))
+            post("/sair", page)
+            server.terminate()
+            server.wait(timeout=3)
+            start()
+            self.assertIn("Retomar diagnóstico", post("/entrar", request(), **credentials))
+            page = request(path)
+            self.assertIn("Gabarito", page)
+            page = post("/avancar", page, **values)
+            for qid, choice in (("d2", 1), ("d3", 0)):
+                values = dict(mode="diagnostico", qid=qid)
+                page = post("/responder", page, **values, choice=choice, confidence=0)
+                page = post("/avancar", page, **values)
+            self.assertIn("2/3 acertos", page)
+            page = request("/estudar/missao")
+            for qid, choice in zip(engine.SETS["missao"], (0, 1, 2, 0, 1)):
+                values = dict(mode="missao", qid=qid)
+                page = post("/responder", page, **values, choice=choice, confidence=0)
+                page = post("/avancar", page, **values)
+            self.assertIn("5/5 acertos", page)
+            page = post("/cartao", request("/materiais"), material=0)
+            self.assertIn("Revelar verso", page)
+            page = request("/revisar/material-0")
+            self.assertIn("Agendar próxima revisão", page)
+            page = post("/avaliar", page, card="material-0", rating="good")
+            self.assertIn("Fila em dia", page)
+            page = request("/estudar/simulado")
+            for qid, choice in zip(engine.SETS["simulado"], (0, 2, 1, 0, 2, 1)):
+                self.assertNotIn("Gabarito", page)
+                page = post("/responder", page, mode="simulado", qid=qid, choice=choice, confidence=0)
+            self.assertIn("10/10 pontos", page)
+            self.assertIn("6/6 acertos", page)
+            with self.assertRaises(HTTPError) as failure:
+                request("/cartao", {"csrf": "inválido", "front": "a", "back": "b"})
+            self.assertEqual(failure.exception.code, 403)
+            page = post("/cadastro", request(browser=other), other, name="Outra conta",
+                        email="outro@example.test", password="outra-senha-longa")
+            post("/configurar", page, other, exam="bnb-2024", minutes=60, days=6, goal=95)
+            self.assertIn("Os erros das suas atividades", request("/erros", browser=other))
+            self.assertIn("0 cartões no total", request("/revisar", browser=other))

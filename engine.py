@@ -1,0 +1,109 @@
+"""Regras determinísticas independentes da interface."""
+from datetime import datetime, timedelta, timezone
+
+from content import EXAMS, QUESTIONS
+
+SETS = {
+    "diagnostico": ("d1", "d2", "d3"),
+    "missao": ("m1", "m2", "m3", "m4", "m5"),
+    "simulado": ("s1", "s2", "s3", "s4", "s5", "s6"),
+}
+TITLES = {"diagnostico": "Diagnóstico inicial", "missao": "Missão de estudo", "simulado": "Simulado parcial"}
+INTERVALS = (1, 3, 7, 15, 30, 60)
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+def fresh_state():
+    return {
+        "exam": None, "minutes": 60, "days": 6, "goal": 95,
+        "runs": {}, "attempts": [], "cards": {}, "errors": {},
+    }
+
+
+def plan(state):
+    subjects = EXAMS[state["exam"]]["subjects"]
+    diagnostic = {a["subject"]: a["correct"] for a in state["attempts"] if a["mode"] == "diagnostico"}
+    weights = {
+        key: count * points * (1.4 if diagnostic.get(key) is False else 1)
+        for key, (_, count, points, _) in subjects.items()
+    }
+    total = state["days"] * state["minutes"]
+    # Um ciclo completo usa como referência o tempo disponível na semana.
+    exact = {key: total * weight / sum(weights.values()) for key, weight in weights.items()}
+    minutes = {key: int(value) for key, value in exact.items()}
+    remainder = total - sum(minutes.values())
+    for key in sorted(exact, key=lambda key: exact[key] - minutes[key], reverse=True)[:remainder]:
+        minutes[key] += 1
+    return [(subjects[key][0], minutes[key]) for key in sorted(minutes, key=minutes.get, reverse=True)]
+
+
+def due_cards(state):
+    moment = now().isoformat()
+    return sorted(
+        (key for key, card in state["cards"].items() if card["due"] <= moment),
+        key=lambda key: state["cards"][key]["due"],
+    )
+
+
+def recommendation(state):
+    for mode in SETS:
+        if mode in state["runs"] and not state["runs"][mode].get("done"):
+            return "/estudar/" + mode, "Retomar " + TITLES[mode].lower(), "Sua posição foi salva."
+    if "diagnostico" not in state["runs"]:
+        return "/estudar/diagnostico", "Fazer meu diagnóstico", "Três questões para orientar seu primeiro ciclo."
+    if due_cards(state):
+        return "/revisar", "Revisar flashcards", "Você tem cartões no prazo de revisão."
+    for mode in ("missao", "simulado"):
+        if mode not in state["runs"]:
+            return "/estudar/" + mode, "Iniciar " + TITLES[mode].lower(), "Pratique e acompanhe a evolução da sua preparação."
+    return "/materiais", "Revisar a apostila", "Retome os conceitos e crie cartões para suas próximas revisões."
+
+
+def question_ids(state, mode):
+    if mode != "missao":
+        return SETS[mode]
+    missed = {a["subject"] for a in state["attempts"] if a["mode"] == "diagnostico" and not a["correct"]}
+    return tuple(sorted(SETS[mode], key=lambda key: QUESTIONS[key][0] not in missed))
+
+
+def answer(state, mode, qid, choice, confidence):
+    subject, topic, _, options, solution, _ = QUESTIONS[qid]
+    if confidence not in range(4) or (choice not in range(len(options)) and not (choice == -1 and confidence == 3)):
+        raise ValueError("Escolha uma alternativa e informe sua confiança.")
+    attempt = {
+        "qid": qid, "subject": subject, "topic": topic, "choice": choice, "confidence": confidence,
+        "correct": choice == solution, "mode": mode, "at": now().isoformat(),
+    }
+    state["attempts"].append(attempt)
+    return attempt
+
+
+def record_errors(state, attempts):
+    for attempt in attempts:
+        if not attempt["correct"]:
+            error = state["errors"].setdefault(attempt["topic"], {"count": 0, "high": False})
+            error["count"] += 1
+            error["high"] |= attempt["confidence"] == 0
+            error["last"] = attempt
+
+
+def review(card, rating, moment=None):
+    moment = moment or now()
+    current = card["stage"]
+    if rating == "again":
+        card.update(stage=0, due=(moment + timedelta(minutes=10)).isoformat())
+        return
+    offset = {"hard": 0, "good": 1, "easy": 2}[rating]
+    stage = min(len(INTERVALS) - 1, max(0, current + offset))
+    card.update(stage=stage, due=(moment + timedelta(days=INTERVALS[stage])).isoformat())
+
+
+def score(attempts, exam):
+    subjects = EXAMS[exam]["subjects"]
+    return (
+        sum(subjects[a["subject"]][2] for a in attempts if a["correct"]),
+        sum(subjects[a["subject"]][2] for a in attempts),
+    )
