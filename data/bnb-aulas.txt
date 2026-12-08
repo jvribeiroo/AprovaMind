@@ -1,0 +1,85 @@
+# id|disciplina|item do Anexo IV|título
+p1|portugues|1|Compreensão e interpretação
+Separe informação explícita, inferência sustentada e opinião. Uma inferência liga pistas do texto a uma conclusão compatível. Delimite o alcance de palavras como alguns, todos, apenas e principalmente. O título orienta a leitura, mas a tese deve ser confirmada pelo corpo do texto.
+Exemplo. “A agência ampliou o horário, embora a demanda presencial tenha caído.” O texto registra ampliação e queda. A concessão sinaliza contraste, sem estabelecer causalidade.
+Qual a diferença entre inferência e extrapolação?|A inferência é sustentada por pistas do texto. A extrapolação acrescenta uma conclusão que as pistas não permitem.
+p2|portugues|2|Tipos e gêneros textuais
+Gênero é uma forma social de comunicação, como notícia, aviso ou manual. Tipo é o modo predominante de organizar o texto, como narração, descrição, exposição, argumentação ou injunção. Um gênero pode combinar vários tipos. Identifique finalidade, público e composição.
+Exemplo. Um manual com “confira o valor e confirme a operação” usa injunção para orientar uma ação. O mesmo manual pode incluir um parágrafo expositivo que explique o serviço.
+Como distinguir gênero de tipo textual?|Gênero identifica a forma social do texto. Tipo identifica a organização linguística predominante.
+p3|portugues|3|Ortografia oficial
+Identifique a sílaba tônica e a terminação antes de aplicar acentuação. Todas as proparoxítonas são acentuadas. Oxítonas terminadas em a, e, o, em e ens recebem acento conforme as regras. Paroxítonas como útil e caráter seguem regras diferentes. Em paroxítonas, o ditongo aberto de ideia perde o acento. Consulte o vocabulário ortográfico para dúvidas de grafia, hífen e exceções.
+Exemplo. “Ideia útil” reúne um ditongo aberto em paroxítona sem acento e uma paroxítona terminada em l com acento. “Pôde ontem” se distingue de “pode hoje”.
+Por que “pôde” recebe acento diferencial?|Para distinguir o pretérito perfeito “pôde” do presente “pode”.
+p4|portugues|4|Coesão, referência e verbos
+Pronomes, substituições lexicais e repetições controladas ligam trechos. Conectores indicam relações como conclusão, oposição, condição e causa. Identifique o antecedente antes de trocar um pronome. Tempos situam eventos e modos expressam valores como certeza, hipótese e ordem.
+Exemplo. “Se o prazo fosse maior, entregaríamos amanhã.” O imperfeito do subjuntivo expressa a condição hipotética, ligada ao futuro do pretérito da consequência.
+Que relação “portanto” costuma expressar?|Conclusão em relação à informação anterior.
+p5|portugues|5|Morfossintaxe, pontuação, concordância e regência
+Localize verbo e sujeito, depois classifique os demais termos. Examine classes pela função no contexto. Coordenação liga estruturas sintaticamente equivalentes. Subordinação cria dependência. Vírgulas isolam vocativos e explicações. Concordância relaciona verbo e sujeito ou nomes e modificadores. Regência determina a preposição. Crase pode resultar da fusão de a preposição com a artigo. Palavras negativas atraem o pronome átono na norma-padrão.
+Exemplo. Em “Não se referiu à proposta”, não favorece próclise, referir-se exige a e proposta admite artigo a. Em “Havia propostas”, haver com sentido de existir fica no singular.
+Por que há crase em “referiu-se à proposta”?|O verbo exige a preposição a e proposta admite o artigo feminino a.
+p6|portugues|6|Reescrita e significação
+Ao reescrever, preserve agente, tempo, modalidade, polaridade e relação lógica. Sinônimos dependem do contexto. Uma passagem para a voz passiva reposiciona o objeto direto e pode manter o agente. Adequar a formalidade envolve vocabulário, tratamento e explicitação compatíveis com o leitor.
+Exemplo. “A equipe enviou o aviso” passa a “O aviso foi enviado pela equipe”. “O aviso será enviado” muda o tempo e perde equivalência.
+O que conferir ao substituir um conectivo?|Se a relação de sentido entre as orações permanece, como causa, condição ou conclusão.
+m1|matematica|1|Números reais, divisibilidade e operações
+A ordem usual começa por agrupamentos e potências ou raízes, depois multiplicação e divisão, por fim adição e subtração. Operações de mesma prioridade seguem da esquerda para a direita. Use fatoração para calcular MDC pelos menores expoentes comuns e MMC pelos maiores expoentes de todos os fatores.
+Exemplo. 12 = 2² × 3 e 18 = 2 × 3². O MDC é 6 e o MMC é 36. Para horários que se repetem a cada 12 e 18 minutos, o primeiro reencontro ocorre após 36 minutos.
+Qual operação identifica o primeiro reencontro de ciclos iniciados juntos?|O mínimo múltiplo comum das durações.
+m2|matematica|2|Proporções, médias e porcentagens
+Na proporção direta, a razão entre grandezas permanece constante. Na inversa, o produto permanece constante. Em regra de três composta, identifique a relação de cada fator com a incógnita. Use soma dos valores dividida pela quantidade para média simples, soma ponderada dividida pelos pesos para média ponderada e raiz do produto para média geométrica de valores positivos. Multiplique fatores em percentuais sucessivos.
+Exemplo. R$ 100 com alta de 20% e queda de 20% vira R$ 96, pois 1,20 × 0,80 = 0,96.
+Como calcular a média ponderada de 7 com peso 2 e 10 com peso 1?|Divida 7 × 2 + 10 × 1 por 3. A média é 8.
+m3|matematica|3|Funções, equações e inequações
+Na função afim, o coeficiente angular mede a variação e o termo independente é o intercepto. Na quadrática, raízes são zeros e o sinal do coeficiente principal determina a concavidade. A exponencial de base positiva diferente de 1 inverte-se pelo logaritmo, cujo argumento deve ser positivo. Em inequações, multiplicar por número negativo inverte o sinal. Analise intervalos em produtos.
+Exemplo. x² − 5x + 6 = (x − 2)(x − 3). A expressão é negativa entre 2 e 3. Já log₂(8) = 3 porque 2³ = 8.
+Qual o domínio de log₂(x − 1)?|O argumento deve ser positivo, portanto x > 1.
+m4|matematica|4|Sistemas lineares
+Em um sistema de duas incógnitas, substitua uma expressão na outra equação ou elimine incógnitas por combinação de linhas. Retas concorrentes têm uma solução, paralelas distintas nenhuma e coincidentes infinitas.
+Exemplo. Se x + y = 9 e x − y = 3, some as equações para obter 2x = 12. Então x = 6 e y = 3.
+Como verificar uma solução de sistema?|Substitua os valores em todas as equações e confirme cada igualdade.
+m5|matematica|5|Contagem, binômio e probabilidade
+Multiplique as opções das etapas sucessivas. Permutação ordena todos os elementos, arranjo seleciona em ordem e combinação seleciona sem ordem. No binômio (a + b)ⁿ, o coeficiente de aⁿ⁻ᵏbᵏ é C(n,k). Para resultados equiprováveis, divida casos favoráveis pelo total. Em retiradas sem reposição, atualize o universo após cada retirada.
+Exemplo. De 5 pessoas escolhem-se 2 sem cargos distintos em C(5,2) = 10 formas. Com presidência e secretaria, são 5 × 4 = 20 escolhas.
+Quando usar combinação?|Quando a seleção de elementos independe da ordem.
+m6|matematica|6|Matemática financeira
+Juros simples usam M = C(1 + in) e compostos usam M = C(1 + i)ⁿ. Desconto comercial simples usa o valor nominal como base e desconto racional simples usa o valor atual. Taxas proporcionais escalam linearmente e equivalentes em regime composto igualam fatores. A taxa real usa (1 + taxa aparente)/(1 + inflação) − 1. No SAC a amortização é constante e, sob taxa fixa, as prestações decrescem. Na Price, sob condições usuais, a prestação é constante. Custo efetivo e retorno dependem dos fluxos, datas e encargos, além da taxa nominal.
+Exemplo. Receber R$ 100 e pagar R$ 110 em um período implica custo de 10%. Se uma tarifa reduz o valor líquido recebido para R$ 98, o custo sobe para 110/98 − 1, aproximadamente 12,24%.
+Qual grandeza é constante no SAC?|A amortização do principal.
+b1|bancos|1|Sistema Financeiro Nacional e política monetária
+Organize o SFN por órgãos normativos, supervisores e operadores. O CMN estabelece diretrizes monetárias e de crédito. O BCB executa a política monetária e supervisiona instituições sob sua competência. A CVM supervisiona o mercado de valores mobiliários. Compare a atuação das instituições oficiais federais, como BNDES no desenvolvimento e BNB no desenvolvimento regional. O Copom decide a meta Selic. Compras de títulos pelo BCB tendem a injetar liquidez e vendas a absorvê-la.
+Exemplo. Se o BCB vende títulos a um banco, recebe recursos em troca. A operação tende a reduzir a liquidez mantidas as demais condições.
+Quem estabelece diretrizes e quem executa a política monetária?|O CMN estabelece as diretrizes gerais e o Banco Central executa a política monetária.
+b2|bancos|2.1–2.5|Cadastro, análise e riscos de crédito
+Para pessoa física, verifique identidade, renda e compromissos. Para pessoa jurídica, confira constituição, sócios, regime tributário, poderes de representação e extensão das procurações. Analise capacidade de pagamento, finalidade, prazo, garantias e fluxo de caixa. Riscos de crédito, mercado, operacional, liquidez e sistêmico descrevem causas distintas.
+Exemplo. A inadimplência de um tomador é risco de crédito. A falha do sistema no processamento de parcelas é operacional. A dificuldade de obter caixa para pagar obrigações caracteriza liquidez.
+Que risco decorre da possibilidade de inadimplência do tomador?|Risco de crédito.
+b3|bancos|2.6–2.10|Operações, crédito rural e fontes de financiamento
+Distinga empréstimo, financiamento vinculado a uma finalidade e desconto de recebíveis. Crédito pessoal e CDC atendem necessidades de consumo. Conta garantida é uma linha rotativa contratada. Giro financia o ciclo operacional. Microcrédito produtivo orientado combina crédito de menor escala com orientação. Crédito rural pode financiar custeio, investimento ou comercialização. Pronaf é voltado à agricultura familiar. FNE apoia o desenvolvimento regional, FINAME financia máquinas e equipamentos elegíveis e FAT é fonte de recursos para programas de desenvolvimento, por mecanismos próprios.
+Exemplo. Sementes da safra são custeio. Um equipamento durável pode ser investimento. A antecipação de uma duplicata é desconto de recebível.
+Qual modalidade rural cobre despesas da produção no ciclo da safra?|Custeio.
+b4|bancos|3|Serviços, depósitos, investimentos, seguros e SPB
+Conta corrente apoia pagamentos e movimentação. Depósitos à vista são exigíveis à vista. CDB e RDB são modalidades de depósito a prazo, com diferenças de negociação. Fundo reúne recursos de cotistas conforme regulamento. Poupança tem remuneração própria. Capitalização envolve regras de resgate e pode prever sorteios. Previdência privada organiza acumulação e renda futura. Seguro transfere riscos contratados mediante prêmio. Convênios permitem arrecadações e pagamentos. Cheques, CCF, compensação, cobrança e SPB envolvem procedimentos distintos.
+Exemplo. Para arrecadar tributo usando o banco como agente arrecadador, o instrumento típico é um convênio. Para reunir patrimônio de vários investidores sob uma política comum, use o conceito de fundo.
+O que o SPB organiza?|Os arranjos, infraestruturas e procedimentos que viabilizam pagamentos e transferências.
+b5|bancos|4|Contratos, garantias e títulos de crédito
+Sujeitos são titulares de direitos e deveres. O objeto é a prestação ou bem envolvido. Fatos jurídicos produzem efeitos jurídicos, e atos jurídicos envolvem conduta humana. Validade contratual exige agente capaz, objeto permitido e forma admitida. A formalização pode usar instrumento público ou particular conforme o caso, além de cédulas e notas previstas para crédito. Fiança é garantia pessoal contratual e aval é garantia cambial. Penhor e hipoteca são garantias reais. A alienação fiduciária transfere propriedade resolúvel em garantia. Nota promissória contém promessa de pagar, cheque é ordem à vista e duplicata tem causa comercial ou de serviços.
+Exemplo. Se uma pessoa garante a obrigação em um contrato, examine fiança. Se garante o pagamento de um título por declaração cambial, examine aval.
+Qual a diferença central entre fiança e aval?|Fiança garante contratualmente a obrigação. Aval garante obrigação representada em título de crédito.
+b6|bancos|5|Banco do Nordeste, FNE e programas
+O BNB atua como agente de desenvolvimento regional. Sua base jurídica institucional inclui a Lei 1.649/1952, o Decreto-Lei 1.376/1974 e a Lei 7.827/1989. O FNE integra os fundos constitucionais regulamentados pela Lei 7.827/1989 e é operado pelo BNB. Para comparar programas, observe público-alvo, finalidade e fonte. Crediamigo está ligado ao microcrédito produtivo urbano, enquanto Agroamigo se volta ao microcrédito rural e à agricultura familiar.
+Exemplo. Uma microempreendedora urbana que precisa financiar estoque se aproxima do público do Crediamigo. Um agricultor familiar que precisa de investimento produtivo rural se aproxima do público do Agroamigo, conforme elegibilidade.
+Como distinguir Crediamigo e Agroamigo?|Pelo público e pela atividade. Crediamigo atua no microcrédito urbano e Agroamigo no microcrédito rural.
+b7|bancos|6–8|Ética, integridade, PRSAC e estratégia ASG
+Ética examina fundamentos da conduta. Moral envolve valores e costumes. Virtudes são disposições para agir bem. Na atuação profissional, analise conflitos de interesses, integridade, confidencialidade e tratamento respeitoso. Consulte o código institucional para fluxos e regras específicos. A PRSAC orienta responsabilidade social, ambiental e climática. A diretriz de investimento sustentável do BNB de 2023 associa a estratégia ASG ao apoio à sustentabilidade e à transição de baixo carbono, além da operação ecoeficiente e socialmente responsável. Estratégia transforma essas prioridades em ações e acompanhamento.
+Exemplo. Relação pessoal com um fornecedor pode comprometer a imparcialidade. Declare o conflito e siga o fluxo interno. Já riscos climáticos na carteira pedem análise e ações alinhadas à política institucional.
+O que distingue uma política de responsabilidade e uma estratégia ASG?|A política orienta princípios e diretrizes. A estratégia organiza prioridades, ações e acompanhamento.
+b8|bancos|9.1–9.15|Transformação digital, moeda e pagamentos
+Internet banking usa canal web e mobile banking usa dispositivos móveis. Open Finance permite compartilhamento padronizado de dados e serviços observadas as regras e consentimento aplicáveis. Fintechs usam tecnologia em serviços financeiros. Startups buscam modelos escaláveis e big techs são grandes empresas de tecnologia. Bancos sombra exercem intermediação fora do modelo bancário tradicional. Moeda atua como meio de troca, unidade de conta e reserva de valor. Blockchain registra dados de modo distribuído e bitcoin é criptoativo. Diferencie marketplace, correspondente e arranjo de pagamento. Pix é pagamento instantâneo. Segmentação digital adapta serviços ao perfil e ao canal.
+Exemplo. Iniciar um Pix às 23h ilustra disponibilidade do arranjo instantâneo. Usar dados consentidos de outra instituição ilustra Open Finance.
+Como diferenciar Pix e Open Finance?|Pix é um arranjo de pagamentos instantâneos. Open Finance é um ecossistema de compartilhamento de dados e serviços.
+b9|bancos|9.16–9.18|LGPD, anticorrupção e segurança cibernética
+Na LGPD, mapeie dado pessoal, dado sensível, finalidade, base legal e agentes. O controlador decide e o operador trata dados em seu nome. Consentimento é uma entre as bases previstas em lei. Necessidade limita o tratamento ao pertinente. A Lei 12.846/2013 prevê responsabilização objetiva administrativa e civil de pessoas jurídicas pelos atos lesivos abrangidos, e o Decreto 11.129/2022 regulamenta a lei. A Resolução CMN 4.893/2021 trata de política de segurança cibernética e requisitos para processamento, armazenamento e nuvem no escopo da norma. Priorize a redação histórica aplicável ao edital ao consultar textos consolidados.
+Exemplo. Se o setor pede informação além do necessário para a finalidade declarada, examine o princípio da necessidade. Se contrata processamento em nuvem, examine os requisitos regulatórios e a política institucional.
+Consentimento é a única base legal prevista na LGPD?|Não. A lei lista outras bases, cada uma aplicável conforme a operação e suas condições.

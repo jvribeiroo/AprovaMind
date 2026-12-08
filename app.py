@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 import engine
 import storage
 import views
+from bnb_course import EXAM, LESSONS, MOCK
 from content import EXAMS, QUESTIONS, material_for
 
 
@@ -37,10 +38,28 @@ def update(conn, account, state, action, data):
         return "/plano"
     if not state["exam"]:
         return "/"
+    if state["exam"] == EXAM:
+        if action == "/iniciar-simulado-bnb":
+            engine.start_mock(state)
+            return "/estudar/" + MOCK
+        if action == "/entregar-simulado-bnb" and MOCK in state["runs"]:
+            engine.finish_mock(state)
+            return "/estudar/" + MOCK
+        if action == "/concluir-aula" and data.get("lesson") in LESSONS:
+            slug = data["lesson"]
+            completed = state.setdefault("lessons", [])
+            if slug not in completed:
+                completed.append(slug)
+            return "/curso/" + slug
     if action in ("/responder", "/avancar"):
         mode = data.get("mode")
-        if mode not in engine.SETS:
+        if not engine.allowed_mode(state, mode):
             raise ValueError("Atividade inválida.")
+        if mode == MOCK and MOCK not in state["runs"]:
+            return "/simulados"
+        if mode == MOCK and not engine.mock_seconds(state["runs"][MOCK]):
+            engine.finish_mock(state)
+            return "/estudar/" + MOCK
         run = state["runs"].setdefault(mode, {
             "ids": engine.question_ids(state, mode), "index": 0, "feedback": False,
         })
@@ -48,8 +67,8 @@ def update(conn, account, state, action, data):
         if run.get("done") or run["ids"][run["index"]] != data.get("qid") or data.get("exam", state["exam"]) != state["exam"]:
             return destination
         if action == "/responder" and not run["feedback"]:
-            attempt = engine.answer(state, mode, data["qid"], int(data["choice"]), int(data["confidence"]))
-            if mode == "simulado":
+            attempt = engine.answer(state, mode, data["qid"], int(data["choice"]), 3 if mode == MOCK else int(data["confidence"]))
+            if mode in ("simulado", MOCK):
                 run["index"] += 1
             else:
                 engine.record_errors(state, [attempt])
@@ -58,13 +77,22 @@ def update(conn, account, state, action, data):
             run["index"] += 1
             run["feedback"] = False
         if run["index"] == len(run["ids"]):
-            run["done"] = True
-            if mode == "simulado":
-                engine.record_errors(state, [a for a in state["attempts"] if a["mode"] == mode])
+            if mode == MOCK:
+                engine.finish_mock(state)
+            else:
+                run["done"] = True
+                if mode == "simulado":
+                    engine.record_errors(state, [a for a in state["attempts"] if a["mode"] == mode])
         return destination
     if action == "/cartao":
         preset = None
-        if "material" in data:
+        if "lesson" in data:
+            slug = data["lesson"]
+            if state["exam"] != EXAM or slug not in LESSONS:
+                raise ValueError("Aula inválida.")
+            front, back = LESSONS[slug].front, LESSONS[slug].back
+            preset = "bnb-aula-" + slug
+        elif "material" in data:
             materials = material_for(state["exam"])
             index = int(data["material"])
             if index not in range(len(materials)):
@@ -108,7 +136,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy",
-                         "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+                         "default-src 'none'; style-src 'self'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
         for key, value in headers:
             self.send_header(key, value)
         self.end_headers()
@@ -127,6 +155,9 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/style.css":
             self.send(200, Path(__file__).with_name("style.css").read_text(), "text/css; charset=utf-8")
+            return
+        if path == "/timer.js":
+            self.send(200, Path(__file__).with_name("timer.js").read_text(), "text/javascript; charset=utf-8")
             return
         cookies = self.cookies()
         with storage.database() as conn:
@@ -147,13 +178,20 @@ class Handler(BaseHTTPRequestHandler):
             content = views.plan_page(state, csrf)
         elif path == "/edital":
             content = views.edital(state)
-        elif path == "/materiais":
-            content = views.materials(state, csrf)
+        elif path == "/simulados":
+            content = views.simulations(state, csrf)
+        elif path in ("/materiais", "/curso"):
+            content = views.course_page(state) if state["exam"] == EXAM else views.materials(state, csrf)
+        elif state["exam"] == EXAM and path.startswith("/curso/") and (lesson := path.removeprefix("/curso/")) in LESSONS:
+            content = views.lesson_page(state, csrf, lesson)
         elif path == "/erros":
             content = views.errors_page(state, csrf)
         elif path == "/revisar" or path.startswith("/revisar/"):
             content = views.cards_page(state, csrf, path.removeprefix("/revisar/"))
-        elif path.startswith("/estudar/") and (mode := path.removeprefix("/estudar/")) in engine.SETS:
+        elif path.startswith("/estudar/") and engine.allowed_mode(state, mode := path.removeprefix("/estudar/")):
+            if mode == MOCK and mode not in state["runs"]:
+                self.redirect("/simulados")
+                return
             state["runs"].setdefault(mode, {"ids": engine.question_ids(state, mode), "index": 0})
             content = views.question_page(state, mode, csrf)
         else:

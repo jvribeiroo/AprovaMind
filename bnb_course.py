@@ -1,0 +1,71 @@
+"""Curso autoral e banco exclusivo do simulado completo do BNB."""
+from dataclasses import dataclass
+from pathlib import Path
+
+EXAM = "bnb-2024"
+MOCK = "simulado-bnb"
+SECONDS = 4 * 60 * 60
+SUBJECTS = ("portugues", "matematica", "bancos")
+DATA = Path(__file__).with_name("data")
+
+REFERENCES = {
+    "b1": (("Banco Central · SFN", "https://www.bcb.gov.br/estabilidadefinanceira/sfn"),),
+    "b6": (("Banco do Nordeste · FNE", "https://www.bnb.gov.br/fne"),
+           ("Banco do Nordeste · Crediamigo", "https://www.bnb.gov.br/crediamigo"),
+           ("Banco do Nordeste · Agroamigo", "https://www.bnb.gov.br/agroamigo")),
+    "b7": (("BNB · Código de Conduta e base institucional", "https://www.bnb.gov.br/acesso-a-informacao/institucional"),
+           ("BNB · Política de integridade", "https://www.bnb.gov.br/institucional/politica-de-integridade-e-etica")),
+    "b8": (("Banco Central · Pix", "https://www.bcb.gov.br/estabilidadefinanceira/pix"),),
+    "b9": (
+        ("Lei 13.709/2018 · LGPD", "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm"),
+        ("Lei 12.846/2013", "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/lei/l12846.htm"),
+        ("Decreto 11.129/2022", "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2022/decreto/d11129.htm"),
+        ("Resolução CMN 4.893/2021", "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=4893&tipo=Resolu%C3%A7%C3%A3o+CMN"),
+    ),
+}
+
+
+@dataclass(frozen=True)
+class Lesson:
+    subject: str
+    item: str
+    title: str
+    theory: str
+    example: str
+    front: str
+    back: str
+
+
+def lines(filename):
+    return (line for line in (DATA / filename).read_text(encoding="utf-8").splitlines()
+            if line and not line.startswith("#"))
+
+
+def load_lessons():
+    rows = iter(lines("bnb-aulas.txt"))
+    for row in rows:
+        slug, subject, item, title = row.split("|")
+        theory = next(rows)
+        example = next(rows)
+        front, back = next(rows).split("|")
+        yield slug, Lesson(subject, item, title, theory, example, front, back)
+
+
+LESSONS = dict(load_lessons())
+STUDY_ORDER = tuple(slug for subject in ("bancos", "matematica", "portugues") for slug, unit in LESSONS.items() if unit.subject == subject)
+
+
+def load_questions():
+    # Posições fixas para que as tentativas salvas continuem fazendo sentido.
+    positions = (1, 3, 0, 2, 4, 1, 0, 4, 2, 3, 2, 0, 4, 3, 1)
+    for index, row in enumerate(lines("bnb-questoes.txt")):
+        slug, lesson, prompt, correct, *tail = row.split("|")
+        *options, explanation = tail
+        position = positions[index % len(positions)]
+        options.insert(position, correct)
+        unit = LESSONS[lesson]
+        yield "bnb-" + slug, (unit.subject, unit.title, prompt, tuple(options), position, explanation)
+
+
+QUESTIONS = dict(load_questions())
+MOCK_IDS = tuple(QUESTIONS)

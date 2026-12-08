@@ -14,14 +14,16 @@ Abra http://127.0.0.1:8000, crie uma conta local e selecione o concurso. Use `py
 
 O banco SQLite é criado ao lado do código. Para escolher outro banco, configure a variável de ambiente `APROVAMIND_DB` com um caminho gravável. Para preservar a preparação entre instalações, encerre o servidor antes de copiar o banco.
 
-## Jornada do piloto
+## Jornada do BNB
 
 - Escolha o cargo e use os padrões de 60 minutos por dia, seis dias por semana e meta de 95%, ou ajuste os valores.
 - Responda ao diagnóstico para recalcular a divisão do ciclo. A missão prioriza disciplinas com erros no diagnóstico.
 - Use **Continuar meus estudos** para abrir a próxima atividade ou retomar uma questão já respondida com a correção ainda aberta.
-- No piloto do BNB, estude 14 questões autorais, distribuídas em diagnóstico, missão e simulado parcial. A correção do simulado aparece na conclusão.
-- Consulte o caderno de erros e o resumo de SFN e política monetária. Crie cartões próprios ou a partir dos materiais e dos erros.
-- Classifique cada cartão revelado para definir o próximo intervalo de revisão.
+- Em **Aulas e apostila**, abra as 21 aulas do Anexo IV, leia a teoria e o exemplo, teste sua memória e salve os cartões para revisão. A conclusão de cada aula fica no seu perfil.
+- Em **Simulados**, escolha o treino parcial de 6 itens ou a prova completa de 60 questões autorais, com 10 de Português, 10 de Matemática e 40 de Bancários. O cronômetro de 4 horas começa ao iniciar e segue durante a ausência. A prova avança a cada resposta e permite entrega antecipada.
+- Consulte o gabarito comentado após a entrega. O resultado mostra os pontos por disciplina e a aplicação dos cortes históricos. Use o caderno de erros para gerar flashcards e classificá-los na revisão.
+
+A referência é o edital de 2024. As aulas são textuais e cobrem os blocos do programa em formato de fichas de estudo.
 
 ## Verificar
 

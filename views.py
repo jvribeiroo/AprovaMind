@@ -1,8 +1,9 @@
 """Templates HTML com escape explícito de conteúdo dinâmico."""
 from html import escape
 
+from bnb_course import EXAM, LESSONS, MOCK, MOCK_IDS, REFERENCES, STUDY_ORDER, SUBJECTS
 from content import CONFIDENCE, EXAMS, QUESTIONS, SOURCE, material_for
-from engine import TITLES, due_cards, plan, recommendation, score
+from engine import TITLES, due_cards, mock_result, mock_seconds, plan, recommendation, score
 
 
 def e(value):
@@ -19,8 +20,8 @@ def link(path, label):
 
 
 def document(title, html, account=None, path="/"):
-    links = (("/", "Início"), ("/plano", "Meu plano"), ("/edital", "Edital"), ("/materiais", "Apostila"),
-             ("/revisar", "Revisar"), ("/erros", "Caderno de erros"), ("/estudar/simulado", "Simulado"))
+    links = (("/", "Início"), ("/plano", "Meu plano"), ("/edital", "Edital"), ("/materiais", "Aulas e apostila"),
+             ("/revisar", "Revisar"), ("/erros", "Caderno de erros"), ("/simulados", "Simulados"))
     nav = "".join(
         f'<a href="{url}" {"aria-current=page" if path == url else ""}>{label}</a>' for url, label in links
     ) if account else ""
@@ -70,7 +71,7 @@ def onboarding(state, csrf):
 def home(account, state):
     exam = EXAMS[state["exam"]]
     url, title, why = recommendation(state)
-    attempts = [a for a in state["attempts"] if a["mode"] != "simulado"]
+    attempts = [a for a in state["attempts"] if a["mode"] not in ("simulado", MOCK)]
     accuracy = f'{sum(a["correct"] for a in attempts) / len(attempts):.0%}' if attempts else "—"
     secure = sum(a["correct"] and a["confidence"] == 0 for a in attempts)
     metrics = ((len(attempts), "Respostas em diagnóstico e missão"), (accuracy, "Taxa de acertos"),
@@ -96,12 +97,15 @@ def edital(state):
     for key, (subject, count, points, names) in exam["subjects"].items():
         studied = {a["topic"] for a in state["attempts"] if a["subject"] == key and a["mode"] != "simulado"}
         rows = "".join(f'<li>{e(name)} <small>· {"Já praticado" if name in studied else "Sem prática registrada"}</small></li>' for name in names)
+        if state["exam"] == EXAM:
+            rows = "".join(f'<li>{e(unit.item)} · <a href="/curso/{slug}">{e(unit.title)}</a></li>'
+                           for slug, unit in LESSONS.items() if unit.subject == key)
         weight = f" · {count} questões · {count * points} pontos" if "year" in exam else ""
         topics.append(f'<details class="card"><summary>{e(subject)}{weight}</summary><ul>{rows}</ul></details>')
     if "year" not in exam:
         return f'<h1>Conteúdo da trilha</h1><p class="muted">{e(exam["title"])} · Programa introdutório geral</p>' + "".join(topics)
     return (f'<h1>Edital verticalizado</h1><p class="muted">{e(exam["title"])} · {e(exam["role"])} · Referência histórica de {exam["year"]}</p>'
-            '<p>Seleção de tópicos do Anexo IV para o piloto. Em 2024, a prova exigiu pelo menos 50% no total, nos básicos e nos específicos, sem zerar nenhuma disciplina.</p>'
+            '<p>Mapa das aulas por item do Anexo IV. Em 2024, a prova exigiu pelo menos 50% no total, nos básicos e nos específicos, sem zerar nenhuma disciplina.</p>'
             f'<p><a href="{SOURCE}">Consultar edital oficial do BNB</a></p>' + "".join(topics))
 
 
@@ -110,9 +114,14 @@ def question_page(state, mode, csrf):
     index, ids = run["index"], run["ids"]
     prefix = f'<p class="kicker">{TITLES[mode]}</p>'
     reference = "do edital histórico" if state["exam"] == "bnb-2024" else "da trilha geral"
-    if run.get("done"):
+    expired = mode == MOCK and not mock_seconds(run)
+    if run.get("done") or expired:
+        if expired and not run.get("done"):
+            return prefix + '<h1>Tempo encerrado</h1>' + form("/entregar-simulado-bnb", csrf, "", "Ver resultado")
         attempts = [a for a in state["attempts"] if a["mode"] == mode]
         points, maximum = score(attempts, state["exam"])
+        if mode == MOCK:
+            return prefix + full_mock_result(attempts)
         rows = "".join(f'<li><b>{e(QUESTIONS[a["qid"]][2])}</b><p>{"Acertou" if a["correct"] else "Errou"}. {e(QUESTIONS[a["qid"]][5])}</p></li>' for a in attempts)
         return prefix + (f'<h1>Atividade concluída</h1><section class="card"><h2>{sum(a["correct"] for a in attempts)}/{len(attempts)} acertos</h2>'
                          f'<p>{points}/{maximum} pontos ponderados conforme os pesos {reference}.</p><ol>{rows}</ol></section>{link("/", "Voltar ao início")}')
@@ -126,6 +135,18 @@ def question_page(state, mode, csrf):
         return header + (f'<section class="card"><h2>{"Resposta correta" if attempt["correct"] else "Vamos revisar este ponto"}</h2>'
                          f'<p><strong>Gabarito</strong> {e(options[solution])}</p><p>{e(explanation)}</p>'
                          f'{form("/avancar", csrf, common, "Continuar")}</section>')
+    if mode == MOCK:
+        seconds = mock_seconds(run)
+        header = (f'<p class="muted">Tempo restante <strong data-timer="{seconds}">'
+                  f'{seconds // 3600:02d}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}</strong></p>'
+                  '<script src="/timer.js" defer></script>' + header)
+        choices = "".join(f'<label class="option"><input type="radio" name="choice" value="{i}" required>'
+                          f'{chr(65 + i)}. {e(option)}</label>' for i, option in enumerate(options))
+        choices += '<label class="option"><input type="radio" name="choice" value="-1" required>Em branco</label>'
+        fields = common + f'<fieldset><legend>Escolha sua resposta</legend>{choices}</fieldset>'
+        finish = '<details><summary>Encerrar o simulado agora</summary><p>As questões restantes ficam em branco.</p>'
+        finish += form("/entregar-simulado-bnb", csrf, "", "Entregar prova", "quiet") + '</details>'
+        return header + f'<section class="card">{form("/responder", csrf, fields, "Salvar e avançar")}</section>' + finish
     choices = "".join(f'<label class="option"><input type="radio" name="choice" value="{i}" required>{e(option)}</label>'
                       for i, option in enumerate((*options, "Em branco")))
     confidence = "".join(f'<option value="{i}">{e(value)}</option>' for i, value in enumerate(CONFIDENCE))
@@ -179,3 +200,74 @@ def errors_page(state, csrf):
                  f'<p>Resposta correta: {e(options[solution])}. {e(explanation)}</p>'
                  f'{form("/cartao", csrf, f"""<input type="hidden" name="error" value="{qid}">""", "Criar cartão de revisão", "quiet")}</section>')
     return html
+
+
+def course_page(state):
+    completed = set(state.get("lessons", []))
+    subjects = EXAMS[EXAM]["subjects"]
+    blocks = []
+    for subject in ("bancos", "matematica", "portugues"):
+        rows = "".join(
+            f'<li><a href="/curso/{slug}">{e(unit.title)}</a> '
+            f'<small>· {"Concluída" if slug in completed else "Anexo IV " + e(unit.item)}</small></li>'
+            for slug, unit in LESSONS.items() if unit.subject == subject
+        )
+        blocks.append(f'<section class="card"><h2>{e(subjects[subject][0])}</h2><ol>{rows}</ol></section>')
+    return (f'<h1>Curso BNB</h1><p class="muted">Analista Bancário 1 · Edital de 2024 · '
+            f'{len(completed)} de {len(LESSONS)} aulas concluídas</p>' + "".join(blocks))
+
+
+def lesson_page(state, csrf, slug):
+    unit = LESSONS[slug]
+    subject = EXAMS[EXAM]["subjects"][unit.subject][0]
+    fields = f'<input type="hidden" name="lesson" value="{slug}">'
+    references = "".join(f'<li><a href="{e(url)}">{e(title)}</a></li>' for title, url in REFERENCES.get(slug, ()))
+    if references:
+        references = f'<section class="card"><h2>Fontes para leitura</h2><ul>{references}</ul></section>'
+    position = STUDY_ORDER.index(slug) + 1
+    following = (link("/curso/" + STUDY_ORDER[position], "Próxima aula")
+                 if position < len(STUDY_ORDER) else link("/simulados", "Ver simulados"))
+    completed = slug in state.get("lessons", [])
+    status = '<p role="status">Aula concluída</p>' if completed else form("/concluir-aula", csrf, fields, "Marcar aula como concluída")
+    return (
+        f'<p class="kicker">{e(subject)} · Anexo IV {e(unit.item)}</p><h1>{e(unit.title)}</h1>'
+        f'<section class="card"><h2>Teoria</h2><p>{e(unit.theory)}</p><p>{e(unit.example)}</p></section>'
+        f'<section class="card"><h2>Teste sua memória</h2><p>{e(unit.front)}</p>'
+        f'<details><summary>Ver resposta comentada</summary><p>{e(unit.back)}</p></details>'
+        f'{form("/cartao", csrf, fields, "Salvar flashcard", "quiet")}</section>'
+        f'{references}<section class="card">{status}{following} <a href="/curso">Todas as aulas</a></section>'
+    )
+
+
+def simulations(state, csrf):
+    html = '<h1>Simulados</h1><section class="card"><h2>Simulado parcial</h2><p>Treino curto com correção ao final.</p>'
+    html += link("/estudar/simulado", "Abrir simulado parcial") + '</section>'
+    if state["exam"] == EXAM:
+        run = state["runs"].get(MOCK)
+        if run:
+            label = "Ver resultado" if run.get("done") else "Retomar simulado completo"
+            button = link("/estudar/" + MOCK, label)
+        else:
+            button = form("/iniciar-simulado-bnb", csrf, "", "Iniciar prova")
+        html += (f'<section class="card"><h2>Simulado completo BNB</h2><p>60 questões autorais · 4 horas · 100 pontos</p>'
+                 f'<p>O cronômetro começa ao iniciar e continua se você sair. A correção aparece após a entrega.</p>{button}</section>')
+    return html
+
+
+def full_mock_result(attempts):
+    points, total, meets_cutoff = mock_result(attempts)
+    score_rows = "".join(
+        f'<li>{e(EXAMS[EXAM]["subjects"][key][0])} · {points[key]}/{maximum} pontos</li>'
+        for key, maximum in zip(SUBJECTS, (10, 10, 80))
+    )
+    by_question = {a["qid"]: a for a in attempts}
+    review = []
+    for qid in MOCK_IDS:
+        _, _, prompt, options, correct, explanation = QUESTIONS[qid]
+        selected = by_question.get(qid, {}).get("choice", -1)
+        choice = options[selected] if selected >= 0 else "Em branco"
+        review.append(f'<li><details><summary>{e(prompt)}</summary><p>Sua resposta · {e(choice)}</p>'
+                      f'<p>Gabarito · {e(options[correct])}</p><p>{e(explanation)}</p></details></li>')
+    status = "Atingiu os cortes do edital de 2024" if meets_cutoff else "Ficou abaixo dos cortes do edital de 2024"
+    return (f'<h1>Resultado do simulado</h1><section class="card"><h2>{total}/100 pontos</h2><p>{status}</p>'
+            f'<ul>{score_rows}</ul></section><section class="card"><h2>Gabarito comentado</h2><ol>{"".join(review)}</ol></section>')

@@ -1,6 +1,8 @@
 """Regras determinísticas independentes da interface."""
 from datetime import datetime, timedelta, timezone
+from math import ceil
 
+from bnb_course import EXAM, LESSONS, MOCK, MOCK_IDS, SECONDS, STUDY_ORDER, SUBJECTS
 from content import EXAMS, QUESTIONS
 
 SETS = {
@@ -13,8 +15,8 @@ ADMIN_SETS = {
     "missao": ("ad-m1", "ad-m2", "ad-m3", "m4", "m5"),
     "simulado": ("ad-s1", "ad-s2", "ad-s3", "ad-s4", "s5", "s6"),
 }
-PROGRESS_KEYS = ("runs", "attempts", "cards", "errors")
-TITLES = {"diagnostico": "Diagnóstico inicial", "missao": "Missão de estudo", "simulado": "Simulado parcial"}
+PROGRESS_KEYS = ("runs", "attempts", "cards", "errors", "lessons")
+TITLES = {"diagnostico": "Diagnóstico inicial", "missao": "Missão de estudo", "simulado": "Simulado parcial", MOCK: "Simulado completo BNB"}
 INTERVALS = (1, 3, 7, 15, 30, 60)
 
 
@@ -25,7 +27,7 @@ def now():
 def fresh_state():
     return {
         "exam": None, "minutes": 60, "days": 6, "goal": 95,
-        "runs": {}, "attempts": [], "cards": {}, "errors": {},
+        "runs": {}, "attempts": [], "cards": {}, "errors": {}, "lessons": [],
     }
 
 
@@ -35,9 +37,10 @@ def select_exam(state, exam):
         return
     archive = state.setdefault("track_progress", {})
     if current:
-        archive[current] = {key: state[key] for key in PROGRESS_KEYS}
+        archive[current] = {key: state[key] for key in PROGRESS_KEYS if key in state}
     previous = archive.pop(exam, fresh_state())
-    state.update({key: previous[key] for key in PROGRESS_KEYS})
+    defaults = fresh_state()
+    state.update({key: previous.get(key, defaults[key]) for key in PROGRESS_KEYS})
     state["exam"] = exam
 
 
@@ -67,7 +70,7 @@ def due_cards(state):
 
 
 def recommendation(state):
-    for mode in SETS:
+    for mode in TITLES:
         if mode in state["runs"] and not state["runs"][mode].get("done"):
             return "/estudar/" + mode, "Retomar " + TITLES[mode].lower(), "Sua posição foi salva."
     if "diagnostico" not in state["runs"]:
@@ -77,10 +80,18 @@ def recommendation(state):
     for mode in ("missao", "simulado"):
         if mode not in state["runs"]:
             return "/estudar/" + mode, "Iniciar " + TITLES[mode].lower(), "Pratique e acompanhe a evolução da sua preparação."
+    if state["exam"] == EXAM:
+        remaining = next((slug for slug in STUDY_ORDER if slug not in state.get("lessons", [])), None)
+        if remaining:
+            return "/curso/" + remaining, "Estudar a próxima aula", LESSONS[remaining].title
+        if MOCK not in state["runs"]:
+            return "/simulados", "Fazer o simulado completo", "Confira sua pontuação e os cortes do edital de referência."
     return "/materiais", "Revisar a apostila", "Retome os conceitos e crie cartões para suas próximas revisões."
 
 
 def question_ids(state, mode):
+    if mode == MOCK:
+        return MOCK_IDS
     sets = ADMIN_SETS if state["exam"] == "administrativa" else SETS
     if mode != "missao":
         return sets[mode]
@@ -126,3 +137,37 @@ def score(attempts, exam):
         sum(subjects[a["subject"]][2] for a in attempts if a["correct"]),
         sum(subjects[a["subject"]][2] for a in attempts),
     )
+
+
+def allowed_mode(state, mode):
+    return mode in SETS or (mode == MOCK and state["exam"] == EXAM)
+
+
+def mock_seconds(run, moment=None):
+    return max(0, ceil((datetime.fromisoformat(run["deadline"]) - (moment or now())).total_seconds()))
+
+
+def start_mock(state):
+    state["runs"].setdefault(MOCK, {
+        "ids": MOCK_IDS, "index": 0, "feedback": False,
+        "deadline": (now() + timedelta(seconds=SECONDS)).isoformat(),
+    })
+
+
+def finish_mock(state):
+    run = state["runs"][MOCK]
+    if not run.get("done"):
+        run["done"] = True
+        run["finished_at"] = now().isoformat()
+        record_errors(state, [attempt for attempt in state["attempts"] if attempt["mode"] == MOCK])
+
+
+def mock_result(attempts):
+    subjects = EXAMS[EXAM]["subjects"]
+    points = {
+        key: sum(subjects[key][2] for attempt in attempts if attempt["subject"] == key and attempt["correct"])
+        for key in SUBJECTS
+    }
+    total = sum(points.values())
+    meets_cutoff = total >= 50 and points["portugues"] + points["matematica"] >= 10 and points["bancos"] >= 40 and all(points.values())
+    return points, total, bool(meets_cutoff)

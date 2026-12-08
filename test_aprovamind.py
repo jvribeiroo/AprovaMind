@@ -7,12 +7,13 @@ import sys
 import tempfile
 import time
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPCookieProcessor, build_opener
 
 import engine
+from bnb_course import LESSONS, MOCK, MOCK_IDS, QUESTIONS
 
 
 class RulesTest(unittest.TestCase):
@@ -26,6 +27,26 @@ class RulesTest(unittest.TestCase):
         math = "Matemática/Raciocínio Lógico e Quantitativo"
         self.assertGreater(after[math], before[math])
         self.assertEqual(engine.question_ids(state, "missao")[0], "m4")
+
+    def test_full_mock_distribution_and_elimination(self):
+        from collections import Counter
+
+        self.assertEqual(len(LESSONS), 21)
+        self.assertEqual(Counter(QUESTIONS[key][0] for key in MOCK_IDS),
+                         {"portugues": 10, "matematica": 10, "bancos": 40})
+        self.assertTrue(all(len(set(QUESTIONS[key][3])) == 5 for key in MOCK_IDS))
+        moment = datetime(2026, 12, 8, tzinfo=timezone.utc)
+        run = {"deadline": (moment + timedelta(seconds=1)).isoformat()}
+        self.assertEqual(engine.mock_seconds(run, moment), 1)
+        self.assertEqual(engine.mock_seconds(run, moment + timedelta(seconds=1)), 0)
+        state = engine.fresh_state()
+        state["exam"] = "bnb-2024"
+        for key in MOCK_IDS:
+            engine.answer(state, MOCK, key, QUESTIONS[key][4], 3)
+        self.assertEqual(engine.mock_result(state["attempts"])[1:], (100, True))
+        for attempt in state["attempts"]:
+            attempt["correct"] = attempt["subject"] != "portugues"
+        self.assertEqual(engine.mock_result(state["attempts"])[1:], (90, False))
 
     def test_review_intervals(self):
         now = datetime(2026, 12, 7, tzinfo=timezone.utc)
@@ -140,3 +161,22 @@ class JourneyTest(unittest.TestCase):
             page = post("/configurar", request("/plano"), exam="bnb-2024", minutes=60, days=6, goal=95)
             self.assertIn("1 cartões no total", request("/revisar"))
             self.assertIn("6/6 acertos", request("/estudar/simulado"))
+
+            page = request("/curso/b9")
+            self.assertIn("LGPD", page)
+            page = post("/concluir-aula", page, lesson="b9")
+            self.assertIn("Aula concluída", page)
+            self.assertIn("1 de 21 aulas concluídas", request("/curso"))
+            page = post("/cartao", page, lesson="b9")
+            self.assertIn("2 cartões no total", page)
+
+            page = post("/iniciar-simulado-bnb", request("/simulados"))
+            self.assertIn("Questão 1 de 60", page)
+            self.assertIn("Tempo restante", page)
+            for index, qid in enumerate(MOCK_IDS, start=1):
+                self.assertIn(f"Questão {index} de 60", page)
+                self.assertNotIn("Gabarito", page)
+                page = post("/responder", page, mode=MOCK, qid=qid, choice=QUESTIONS[qid][4])
+            self.assertIn("100/100 pontos", page)
+            self.assertIn("Atingiu os cortes do edital", page)
+            self.assertIn("Gabarito comentado", page)

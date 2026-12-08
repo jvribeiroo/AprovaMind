@@ -1,4 +1,6 @@
-"""Conteúdo versionado do piloto. Questões autorais independentes da banca."""
+"""Conteúdo versionado. Questões autorais independentes da banca."""
+
+from bnb_course import QUESTIONS as BNB_QUESTIONS
 
 SOURCE = "https://bnb.gov.br/documents/45807/5758094/Edital%2Bn%C2%BA%2B1%2B-%2BAbertura%2Bde%2Bconcurso%2Bp%C3%BAblico%2B2024.pdf/e7c60060-0998-fce8-b122-d916e0b7085b"
 EXAMS = {
@@ -112,3 +114,6 @@ ADMIN_MATERIAL = (
 
 def material_for(exam):
     return ADMIN_MATERIAL if exam == "administrativa" else MATERIAL
+
+# Coleção exclusiva da prova completa, com identificadores independentes do piloto.
+QUESTIONS.update(BNB_QUESTIONS)
