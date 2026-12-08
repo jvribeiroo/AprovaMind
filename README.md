@@ -19,11 +19,11 @@ O banco SQLite é criado ao lado do código. Para escolher outro banco, configur
 - Escolha o cargo e use os padrões de 60 minutos por dia, seis dias por semana e meta de 95%, ou ajuste os valores.
 - Responda ao diagnóstico para recalcular a divisão do ciclo. A missão prioriza disciplinas com erros no diagnóstico.
 - Use **Continuar meus estudos** para abrir a próxima atividade ou retomar uma questão já respondida com a correção ainda aberta.
-- Em **Aulas e apostila**, abra as 21 aulas do Anexo IV, leia a teoria, o exemplo e o aprofundamento, resolva o exercício comentado e salve cartões para revisão. Cada aula tem uma questão exclusiva com correção imediata. O índice do curso sinaliza quais exercícios precisam de revisão. A conclusão de cada aula fica no seu perfil.
+- Em **Aulas e apostila**, abra as 31 aulas do Anexo IV, leia a teoria, o exemplo e o aprofundamento, resolva o exercício comentado e salve cartões para revisão. As aulas-base têm uma questão exclusiva e os 10 aprofundamentos têm três questões cada, com correção imediata. O índice do curso sinaliza quais exercícios precisam de revisão. A conclusão de cada aula fica no seu perfil.
 - Em **Simulados**, escolha o treino parcial de 6 itens, duas provas completas de 60 questões autorais cada, ou dois treinos temáticos de 10 questões cada. As provas completas têm 10 questões de Português, 10 de Matemática e 40 de Bancários por edição, com 4 horas de duração. Os temáticos de Crédito e atuação do BNB e de Bancos digitais, LGPD e integridade duram 35 minutos cada. O cronômetro segue durante a ausência e a entrega pode ser antecipada.
 - Consulte o gabarito comentado após a entrega. O resultado mostra os acertos por assunto. As provas completas também mostram pontos por disciplina e os cortes históricos. Use o caderno de erros para gerar flashcards e classificá-los na revisão.
 
-A referência é o edital de 2024. As aulas são textuais e cobrem os blocos do programa em formato de fichas de estudo.
+O curso reúne 205 questões autorais entre atividades introdutórias, exercícios por aula e simulados cronometrados. A referência é o edital de 2024. As aulas são textuais e cobrem os blocos do programa em formato de fichas de estudo.
 
 ## Verificar
 

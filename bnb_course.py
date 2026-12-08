@@ -16,6 +16,21 @@ REFERENCES = {
     "b7": (("BNB · Código de Conduta e base institucional", "https://www.bnb.gov.br/acesso-a-informacao/institucional"),
            ("BNB · Política de integridade", "https://www.bnb.gov.br/institucional/politica-de-integridade-e-etica")),
     "b8": (("Banco Central · Pix", "https://www.bcb.gov.br/estabilidadefinanceira/pix"),),
+    "b3-funding": (("BNDES · Fontes de recursos", "https://ri.bndes.gov.br/informacoes-financeiras/fontes-de-recursos/"),),
+    "b4-investimentos": (
+        ("Banco Central · Diferenças entre CDB e RDB", "https://www.bcb.gov.br/meubc/faqs/p/qual-a-principal-diferenca-entre-cdb-e-rdb"),
+        ("Portal do Investidor · Fundos de investimento", "https://www.gov.br/investidor/pt-br/investir/tipos-de-investimentos/fundos-de-investimentos"),
+    ),
+    "b4-contas": (("Banco Central · Cheques e CCF", "https://www.bcb.gov.br/meubc/faqs/s/cheques"),),
+    "b4-protecao": (
+        ("Susep · Capitalização", "https://www.gov.br/susep/pt-br/assuntos/meu-futuro-seguro/seguros-previdencia-e-capitalizacao/capitalizacao/duvidas-frequentes"),
+        ("Susep · PGBL e VGBL", "https://www.gov.br/susep/pt-br/acesso-a-informacao/perguntas-frequentes/pasta-das-perguntas-frequentes/perguntas-mais-frequentes-sobre-planos-por-sobrevivencia-pgbl-e-vgbl"),
+    ),
+    "b4-spb": (
+        ("Banco Central · Infraestruturas do mercado financeiro", "https://www.bcb.gov.br/estabilidadefinanceira/infraestruturamercado"),
+        ("Banco Central · SPI", "https://www.bcb.gov.br/estabilidadefinanceira/sistemapagamentosinstantaneos"),
+    ),
+    "b5-instrumentos": (("Lei 10.931/2004 · Cédula de Crédito Bancário", "https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l10.931.htm"),),
     "b9": (
         ("Lei 13.709/2018 · LGPD", "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm"),
         ("Lei 12.846/2013", "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/lei/l12846.htm"),
@@ -51,7 +66,8 @@ def load_lessons():
         yield slug, Lesson(subject, item, title, theory, example, front, back)
 
 
-LESSONS = dict(load_lessons())
+# Os aprofundamentos ficam imediatamente após a aula-base, com IDs estáveis.
+LESSONS = dict(sorted(load_lessons(), key=lambda entry: entry[0].split("-", 1)[0]))
 STUDY_ORDER = tuple(slug for subject in ("bancos", "matematica", "portugues") for slug, unit in LESSONS.items() if unit.subject == subject)
 
 
@@ -118,3 +134,11 @@ def load_practice():
 
 PRACTICE = dict(load_practice())
 PRACTICE_QUESTIONS = {PRACTICE_PREFIX + slug: question for slug, (_, question) in PRACTICE.items()}
+
+APPLIED_QUESTIONS = dict(load_questions("bnb-exercicios-aplicados.txt", "aplicada-", (
+    4, 1, 3, 0, 2, 4, 1, 2, 0, 3, 2, 1, 0, 4, 3, 1, 0, 3, 4, 2,
+)))
+PRACTICE_SETS = {mode: [mode] for mode in PRACTICE_QUESTIONS}
+for question_id in APPLIED_QUESTIONS:
+    lesson_slug = question_id.removeprefix("aplicada-").rsplit("-", 1)[0]
+    PRACTICE_SETS[PRACTICE_PREFIX + lesson_slug].append(question_id)

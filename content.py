@@ -1,6 +1,6 @@
 """Conteúdo versionado. Questões autorais independentes da banca."""
 
-from bnb_course import PRACTICE_QUESTIONS, QUESTIONS as BNB_QUESTIONS
+from bnb_course import APPLIED_QUESTIONS, PRACTICE_QUESTIONS, QUESTIONS as BNB_QUESTIONS
 
 SOURCE = "https://bnb.gov.br/documents/45807/5758094/Edital%2Bn%C2%BA%2B1%2B-%2BAbertura%2Bde%2Bconcurso%2Bp%C3%BAblico%2B2024.pdf/e7c60060-0998-fce8-b122-d916e0b7085b"
 EXAMS = {
@@ -119,3 +119,4 @@ def material_for(exam):
 QUESTIONS.update(BNB_QUESTIONS)
 
 QUESTIONS.update(PRACTICE_QUESTIONS)
+QUESTIONS.update(APPLIED_QUESTIONS)

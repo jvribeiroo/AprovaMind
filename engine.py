@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone
 from math import ceil
 
-from bnb_course import EXAM, LESSONS, MOCKS, PRACTICE_QUESTIONS, STUDY_ORDER, SUBJECTS
+from bnb_course import EXAM, LESSONS, MOCKS, PRACTICE_QUESTIONS, PRACTICE_SETS, STUDY_ORDER, SUBJECTS
 from content import EXAMS, QUESTIONS
 
 SETS = {
@@ -99,7 +99,7 @@ def activity_title(mode):
 
 def question_ids(state, mode):
     if mode in PRACTICE_QUESTIONS:
-        return (mode,)
+        return PRACTICE_SETS[mode]
     if mode in MOCKS:
         return MOCKS[mode].ids
     sets = ADMIN_SETS if state["exam"] == "administrativa" else SETS

@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 from urllib.request import HTTPCookieProcessor, build_opener
 
 import engine
-from bnb_course import LESSONS, MOCK, MOCK_CREDIT, MOCK_DIGITAL, MOCK_IDS, MOCKS, PRACTICE_QUESTIONS, PROVA_2, QUESTIONS
+from bnb_course import APPLIED_QUESTIONS, LESSONS, MOCK, MOCK_CREDIT, MOCK_DIGITAL, MOCK_IDS, MOCKS, PRACTICE_QUESTIONS, PRACTICE_SETS, PROVA_2, QUESTIONS
 
 
 class RulesTest(unittest.TestCase):
@@ -31,9 +31,12 @@ class RulesTest(unittest.TestCase):
     def test_full_mock_distribution_and_elimination(self):
         from collections import Counter
 
-        self.assertEqual(len(LESSONS), 21)
+        self.assertEqual(len(LESSONS), 31)
         self.assertEqual(set(PRACTICE_QUESTIONS), {"pratica-" + slug for slug in LESSONS})
         self.assertTrue(set(PRACTICE_QUESTIONS).isdisjoint(MOCK_IDS))
+        self.assertEqual(len(APPLIED_QUESTIONS), 20)
+        self.assertEqual(sum(len(ids) == 3 for ids in PRACTICE_SETS.values()), 10)
+        self.assertTrue(all(len(set(question[3])) == 5 for question in APPLIED_QUESTIONS.values()))
         self.assertEqual(Counter(QUESTIONS[key][0] for key in MOCK_IDS),
                          {"portugues": 10, "matematica": 10, "bancos": 40})
         self.assertTrue(all(len(set(QUESTIONS[key][3])) == 5 for key in MOCK_IDS))
@@ -196,10 +199,10 @@ class JourneyTest(unittest.TestCase):
             practice = post("/avancar", practice, mode=mode, qid=mode)
             self.assertIn("Voltar à aula", practice)
             self.assertIn("LGPD, anticorrupção e segurança cibernética", request("/erros"))
-            self.assertIn("Exercício para revisar", request("/curso"))
+            self.assertIn("Revisar erros", request("/curso"))
             page = post("/concluir-aula", page, lesson="b9")
             self.assertIn("Aula concluída", page)
-            self.assertIn("1 de 21 aulas concluídas", request("/curso"))
+            self.assertIn("1 de 31 aulas concluídas", request("/curso"))
             page = post("/cartao", page, lesson="b9")
             self.assertIn("2 cartões no total", page)
 
@@ -226,3 +229,17 @@ class JourneyTest(unittest.TestCase):
                 self.assertIn("Desempenho por assunto", page)
                 self.assertIn("Gabarito comentado", page)
             self.assertIn("100/100 pontos", request("/estudar/" + MOCK))
+
+            mode = "pratica-b4-investimentos"
+            page = request("/curso/b4-investimentos")
+            self.assertIn("Resolver 3 questões comentadas", page)
+            page = request("/estudar/" + mode)
+            for index, qid in enumerate(PRACTICE_SETS[mode], start=1):
+                self.assertIn(f"Questão {index} de 3", page)
+                self.assertNotIn("Gabarito", page)
+                question = PRACTICE_QUESTIONS.get(qid) or APPLIED_QUESTIONS[qid]
+                page = post("/responder", page, mode=mode, qid=qid, choice=question[4], confidence=0)
+                self.assertIn("Gabarito", page)
+                page = post("/avancar", page, mode=mode, qid=qid)
+            self.assertIn("3/3 acertos", page)
+            self.assertIn("3/3 acertos", request("/curso"))

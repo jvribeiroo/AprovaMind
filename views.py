@@ -1,7 +1,7 @@
 """Templates HTML com escape explícito de conteúdo dinâmico."""
 from html import escape
 
-from bnb_course import EXAM, LESSONS, MOCKS, PRACTICE, PRACTICE_PREFIX, PRACTICE_QUESTIONS, REFERENCES, STUDY_ORDER, SUBJECTS
+from bnb_course import EXAM, LESSONS, MOCKS, PRACTICE, PRACTICE_PREFIX, PRACTICE_QUESTIONS, PRACTICE_SETS, REFERENCES, STUDY_ORDER, SUBJECTS
 from content import CONFIDENCE, EXAMS, QUESTIONS, SOURCE, material_for
 from engine import activity_title, due_cards, mock_result, mock_seconds, plan, recommendation, score
 
@@ -208,14 +208,26 @@ def errors_page(state, csrf):
 def course_page(state):
     completed = set(state.get("lessons", []))
     subjects = EXAMS[EXAM]["subjects"]
-    practiced = {attempt["qid"]: attempt["correct"] for attempt in state["attempts"]
-                 if attempt["mode"] in PRACTICE_QUESTIONS}
+    practiced = {}
+    for attempt in state["attempts"]:
+        if attempt["mode"] in PRACTICE_SETS:
+            practiced.setdefault(attempt["mode"], []).append(attempt["correct"])
+
+    def practice_status(slug):
+        mode = PRACTICE_PREFIX + slug
+        answers = practiced.get(mode)
+        if not answers:
+            return ""
+        correct = sum(answers)
+        suffix = " · Revisar erros" if correct < len(answers) else ""
+        return f" · {correct}/{len(PRACTICE_SETS[mode])} acertos{suffix}"
+
     blocks = []
     for subject in ("bancos", "matematica", "portugues"):
         rows = "".join(
             f'<li><a href="/curso/{slug}">{e(unit.title)}</a> '
             f'<small>· {"Concluída" if slug in completed else "Anexo IV " + e(unit.item)}'
-            f'{(" · Exercício correto" if practiced[PRACTICE_PREFIX + slug] else " · Exercício para revisar") if PRACTICE_PREFIX + slug in practiced else ""}</small></li>'
+            f'{practice_status(slug)}</small></li>'
             for slug, unit in LESSONS.items() if unit.subject == subject
         )
         blocks.append(f'<section class="card"><h2>{e(subjects[subject][0])}</h2><ol>{rows}</ol></section>')
@@ -235,7 +247,11 @@ def lesson_page(state, csrf, slug):
                  if position < len(STUDY_ORDER) else link("/simulados", "Ver simulados"))
     depth, _ = PRACTICE[slug]
     mode = PRACTICE_PREFIX + slug
-    practice = link("/estudar/" + mode, "Ver resultado do exercício" if state["runs"].get(mode, {}).get("done") else "Fazer exercício comentado")
+    total = len(PRACTICE_SETS[mode])
+    practice_label = "Fazer exercício comentado" if total == 1 else f"Resolver {total} questões comentadas"
+    if state["runs"].get(mode, {}).get("done"):
+        practice_label = "Ver resultado da prática"
+    practice = link("/estudar/" + mode, practice_label)
     completed = slug in state.get("lessons", [])
     status = '<p role="status">Aula concluída</p>' if completed else form("/concluir-aula", csrf, fields, "Marcar aula como concluída")
     return (
