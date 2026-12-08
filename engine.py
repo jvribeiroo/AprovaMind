@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone
 from math import ceil
 
-from bnb_course import EXAM, LESSONS, MOCK, MOCK_IDS, SECONDS, STUDY_ORDER, SUBJECTS
+from bnb_course import EXAM, LESSONS, MOCK, MOCK_IDS, PRACTICE_PREFIX, PRACTICE_QUESTIONS, SECONDS, STUDY_ORDER, SUBJECTS
 from content import EXAMS, QUESTIONS
 
 SETS = {
@@ -70,16 +70,16 @@ def due_cards(state):
 
 
 def recommendation(state):
-    for mode in TITLES:
+    for mode in (*TITLES, *PRACTICE_QUESTIONS):
         if mode in state["runs"] and not state["runs"][mode].get("done"):
-            return "/estudar/" + mode, "Retomar " + TITLES[mode].lower(), "Sua posição foi salva."
+            return "/estudar/" + mode, "Retomar " + activity_title(mode).lower(), "Sua posição foi salva."
     if "diagnostico" not in state["runs"]:
         return "/estudar/diagnostico", "Fazer meu diagnóstico", "Três questões para orientar seu primeiro ciclo."
     if due_cards(state):
         return "/revisar", "Revisar flashcards", "Você tem cartões no prazo de revisão."
     for mode in ("missao", "simulado"):
         if mode not in state["runs"]:
-            return "/estudar/" + mode, "Iniciar " + TITLES[mode].lower(), "Pratique e acompanhe a evolução da sua preparação."
+            return "/estudar/" + mode, "Iniciar " + activity_title(mode).lower(), "Pratique e acompanhe a evolução da sua preparação."
     if state["exam"] == EXAM:
         remaining = next((slug for slug in STUDY_ORDER if slug not in state.get("lessons", [])), None)
         if remaining:
@@ -89,7 +89,15 @@ def recommendation(state):
     return "/materiais", "Revisar a apostila", "Retome os conceitos e crie cartões para suas próximas revisões."
 
 
+def activity_title(mode):
+    if mode in PRACTICE_QUESTIONS:
+        return PRACTICE_QUESTIONS[mode][1]
+    return TITLES[mode]
+
+
 def question_ids(state, mode):
+    if mode in PRACTICE_QUESTIONS:
+        return (mode,)
     if mode == MOCK:
         return MOCK_IDS
     sets = ADMIN_SETS if state["exam"] == "administrativa" else SETS
@@ -140,7 +148,7 @@ def score(attempts, exam):
 
 
 def allowed_mode(state, mode):
-    return mode in SETS or (mode == MOCK and state["exam"] == EXAM)
+    return mode in SETS or (state["exam"] == EXAM and (mode == MOCK or mode in PRACTICE_QUESTIONS))
 
 
 def mock_seconds(run, moment=None):

@@ -19,7 +19,7 @@ O banco SQLite é criado ao lado do código. Para escolher outro banco, configur
 - Escolha o cargo e use os padrões de 60 minutos por dia, seis dias por semana e meta de 95%, ou ajuste os valores.
 - Responda ao diagnóstico para recalcular a divisão do ciclo. A missão prioriza disciplinas com erros no diagnóstico.
 - Use **Continuar meus estudos** para abrir a próxima atividade ou retomar uma questão já respondida com a correção ainda aberta.
-- Em **Aulas e apostila**, abra as 21 aulas do Anexo IV, leia a teoria e o exemplo, teste sua memória e salve os cartões para revisão. A conclusão de cada aula fica no seu perfil.
+- Em **Aulas e apostila**, abra as 21 aulas do Anexo IV, leia a teoria, o exemplo e o aprofundamento, resolva o exercício comentado e salve cartões para revisão. Cada aula tem uma questão exclusiva com correção imediata. O índice do curso sinaliza quais exercícios precisam de revisão. A conclusão de cada aula fica no seu perfil.
 - Em **Simulados**, escolha o treino parcial de 6 itens ou a prova completa de 60 questões autorais, com 10 de Português, 10 de Matemática e 40 de Bancários. O cronômetro de 4 horas começa ao iniciar e segue durante a ausência. A prova avança a cada resposta e permite entrega antecipada.
 - Consulte o gabarito comentado após a entrega. O resultado mostra os pontos por disciplina e a aplicação dos cortes históricos. Use o caderno de erros para gerar flashcards e classificá-los na revisão.
 

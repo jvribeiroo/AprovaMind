@@ -1,9 +1,9 @@
 """Templates HTML com escape explícito de conteúdo dinâmico."""
 from html import escape
 
-from bnb_course import EXAM, LESSONS, MOCK, MOCK_IDS, REFERENCES, STUDY_ORDER, SUBJECTS
+from bnb_course import EXAM, LESSONS, MOCK, MOCK_IDS, PRACTICE, PRACTICE_PREFIX, PRACTICE_QUESTIONS, REFERENCES, STUDY_ORDER, SUBJECTS
 from content import CONFIDENCE, EXAMS, QUESTIONS, SOURCE, material_for
-from engine import TITLES, due_cards, mock_result, mock_seconds, plan, recommendation, score
+from engine import activity_title, due_cards, mock_result, mock_seconds, plan, recommendation, score
 
 
 def e(value):
@@ -74,7 +74,7 @@ def home(account, state):
     attempts = [a for a in state["attempts"] if a["mode"] not in ("simulado", MOCK)]
     accuracy = f'{sum(a["correct"] for a in attempts) / len(attempts):.0%}' if attempts else "—"
     secure = sum(a["correct"] and a["confidence"] == 0 for a in attempts)
-    metrics = ((len(attempts), "Respostas em diagnóstico e missão"), (accuracy, "Taxa de acertos"),
+    metrics = ((len(attempts), "Respostas em atividades de estudo"), (accuracy, "Taxa de acertos"),
                (secure, "Acertos com certeza"), (len(due_cards(state)), "Revisões disponíveis"))
     tiles = "".join(f'<article class="card stat"><strong>{value}</strong><p>{label}</p></article>' for value, label in metrics)
     return (f'<p class="kicker">{e(exam["title"])} · {e(exam["role"])}</p><h1>Olá, {e(account["name"])}.</h1>'
@@ -112,7 +112,7 @@ def edital(state):
 def question_page(state, mode, csrf):
     run = state["runs"][mode]
     index, ids = run["index"], run["ids"]
-    prefix = f'<p class="kicker">{TITLES[mode]}</p>'
+    prefix = f'<p class="kicker">{e(activity_title(mode))}</p>'
     reference = "do edital histórico" if state["exam"] == "bnb-2024" else "da trilha geral"
     expired = mode == MOCK and not mock_seconds(run)
     if run.get("done") or expired:
@@ -122,9 +122,11 @@ def question_page(state, mode, csrf):
         points, maximum = score(attempts, state["exam"])
         if mode == MOCK:
             return prefix + full_mock_result(attempts)
+        back = (link("/curso/" + mode.removeprefix(PRACTICE_PREFIX), "Voltar à aula")
+                if mode in PRACTICE_QUESTIONS else link("/", "Voltar ao início"))
         rows = "".join(f'<li><b>{e(QUESTIONS[a["qid"]][2])}</b><p>{"Acertou" if a["correct"] else "Errou"}. {e(QUESTIONS[a["qid"]][5])}</p></li>' for a in attempts)
         return prefix + (f'<h1>Atividade concluída</h1><section class="card"><h2>{sum(a["correct"] for a in attempts)}/{len(attempts)} acertos</h2>'
-                         f'<p>{points}/{maximum} pontos ponderados conforme os pesos {reference}.</p><ol>{rows}</ol></section>{link("/", "Voltar ao início")}')
+                         f'<p>{points}/{maximum} pontos ponderados conforme os pesos {reference}.</p><ol>{rows}</ol></section>{back}')
     qid = ids[index]
     _, topic, question, options, solution, explanation = QUESTIONS[qid]
     common = f'<input type="hidden" name="qid" value="{qid}"><input type="hidden" name="mode" value="{mode}"><input type="hidden" name="exam" value="{state["exam"]}">'
@@ -205,11 +207,14 @@ def errors_page(state, csrf):
 def course_page(state):
     completed = set(state.get("lessons", []))
     subjects = EXAMS[EXAM]["subjects"]
+    practiced = {attempt["qid"]: attempt["correct"] for attempt in state["attempts"]
+                 if attempt["mode"] in PRACTICE_QUESTIONS}
     blocks = []
     for subject in ("bancos", "matematica", "portugues"):
         rows = "".join(
             f'<li><a href="/curso/{slug}">{e(unit.title)}</a> '
-            f'<small>· {"Concluída" if slug in completed else "Anexo IV " + e(unit.item)}</small></li>'
+            f'<small>· {"Concluída" if slug in completed else "Anexo IV " + e(unit.item)}'
+            f'{(" · Exercício correto" if practiced[PRACTICE_PREFIX + slug] else " · Exercício para revisar") if PRACTICE_PREFIX + slug in practiced else ""}</small></li>'
             for slug, unit in LESSONS.items() if unit.subject == subject
         )
         blocks.append(f'<section class="card"><h2>{e(subjects[subject][0])}</h2><ol>{rows}</ol></section>')
@@ -227,6 +232,9 @@ def lesson_page(state, csrf, slug):
     position = STUDY_ORDER.index(slug) + 1
     following = (link("/curso/" + STUDY_ORDER[position], "Próxima aula")
                  if position < len(STUDY_ORDER) else link("/simulados", "Ver simulados"))
+    depth, _ = PRACTICE[slug]
+    mode = PRACTICE_PREFIX + slug
+    practice = link("/estudar/" + mode, "Ver resultado do exercício" if state["runs"].get(mode, {}).get("done") else "Fazer exercício comentado")
     completed = slug in state.get("lessons", [])
     status = '<p role="status">Aula concluída</p>' if completed else form("/concluir-aula", csrf, fields, "Marcar aula como concluída")
     return (
@@ -235,6 +243,7 @@ def lesson_page(state, csrf, slug):
         f'<section class="card"><h2>Teste sua memória</h2><p>{e(unit.front)}</p>'
         f'<details><summary>Ver resposta comentada</summary><p>{e(unit.back)}</p></details>'
         f'{form("/cartao", csrf, fields, "Salvar flashcard", "quiet")}</section>'
+        f'<section class="card"><h2>Aprofundamento</h2><p>{e(depth)}</p>{practice}</section>'
         f'{references}<section class="card">{status}{following} <a href="/curso">Todas as aulas</a></section>'
     )
 

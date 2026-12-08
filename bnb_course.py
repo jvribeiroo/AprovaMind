@@ -69,3 +69,20 @@ def load_questions():
 
 QUESTIONS = dict(load_questions())
 MOCK_IDS = tuple(QUESTIONS)
+
+PRACTICE_PREFIX = "pratica-"
+
+
+def load_practice():
+    for index, row in enumerate(lines("bnb-pratica.txt")):
+        slug, depth, prompt, correct, *tail = row.split("|")
+        *options, explanation = tail
+        position = (index * 3 + 2) % 5
+        options.insert(position, correct)
+        lesson = LESSONS[slug]
+        question = (lesson.subject, lesson.title, prompt, tuple(options), position, explanation)
+        yield slug, (depth, question)
+
+
+PRACTICE = dict(load_practice())
+PRACTICE_QUESTIONS = {PRACTICE_PREFIX + slug: question for slug, (_, question) in PRACTICE.items()}

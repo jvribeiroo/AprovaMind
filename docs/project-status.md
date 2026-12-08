@@ -8,11 +8,11 @@ A suíte cobre navegação HTTP, autenticação, reinício do servidor com retom
 
 ## Pendências do MVP
 
-1. Aprofundar as 21 aulas do Anexo IV e ampliar os exercícios por assunto e as provas completas independentes.
+1. Ampliar as listas de exercícios por assunto e preparar mais provas completas independentes.
 2. Implementar o registro de tempo por bloco do ciclo, o diagnóstico adaptativo com banco ampliado, o agendamento específico por erro e as estatísticas longitudinalmente comparáveis.
 3. Adicionar um banco filtrável, navegação livre entre questões durante a prova e composição personalizada de simulados.
 4. Adicionar flashcards com resposta escrita, gestão de baralhos e notas na biblioteca.
 5. Migrar a persistência para o modelo relacional hospedado, com papéis, administração editorial, fluxo de privacidade e limites operacionais.
 6. Implementar importação e comparação de editais, professor e mentor com IA, notificações, monetização e preparação para lançamento.
 
-O recorte tem duas trilhas gerais e um cargo específico. No BNB há 21 aulas autorais com exemplos e cartões, 14 questões introdutórias e 60 questões exclusivas do simulado integral. O simulado integral aplica o tempo, os pesos e os cortes históricos do edital. A trilha administrativa traz questões introdutórias e material sobre planejamento, funções gerenciais, processos e PDCA. A trilha bancária geral reaproveita o banco introdutório do piloto com pontuação própria. As trilhas gerais não reproduzem um edital. Não há diagnóstico de domínio validado, correção discursiva, FSRS, automação de edital, IA, pagamentos ou publicação. Revisão pedagógica externa, validação visual em dispositivos reais e homologação de produção seguem pendentes.
+O recorte tem duas trilhas gerais e um cargo específico. No BNB há 21 aulas autorais com exemplos e cartões, 14 questões introdutórias, 21 exercícios comentados por aula e 60 questões exclusivas do simulado integral. O simulado integral aplica o tempo, os pesos e os cortes históricos do edital. A trilha administrativa traz questões introdutórias e material sobre planejamento, funções gerenciais, processos e PDCA. A trilha bancária geral reaproveita o banco introdutório do piloto com pontuação própria. As trilhas gerais não reproduzem um edital. Não há diagnóstico de domínio validado, correção discursiva, FSRS, automação de edital, IA, pagamentos ou publicação. Revisão pedagógica externa, validação visual em dispositivos reais e homologação de produção seguem pendentes.

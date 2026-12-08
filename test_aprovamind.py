@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 from urllib.request import HTTPCookieProcessor, build_opener
 
 import engine
-from bnb_course import LESSONS, MOCK, MOCK_IDS, QUESTIONS
+from bnb_course import LESSONS, MOCK, MOCK_IDS, PRACTICE_QUESTIONS, QUESTIONS
 
 
 class RulesTest(unittest.TestCase):
@@ -32,6 +32,8 @@ class RulesTest(unittest.TestCase):
         from collections import Counter
 
         self.assertEqual(len(LESSONS), 21)
+        self.assertEqual(set(PRACTICE_QUESTIONS), {"pratica-" + slug for slug in LESSONS})
+        self.assertTrue(set(PRACTICE_QUESTIONS).isdisjoint(MOCK_IDS))
         self.assertEqual(Counter(QUESTIONS[key][0] for key in MOCK_IDS),
                          {"portugues": 10, "matematica": 10, "bancos": 40})
         self.assertTrue(all(len(set(QUESTIONS[key][3])) == 5 for key in MOCK_IDS))
@@ -164,6 +166,17 @@ class JourneyTest(unittest.TestCase):
 
             page = request("/curso/b9")
             self.assertIn("LGPD", page)
+            self.assertIn("Aprofundamento", page)
+            mode = "pratica-b9"
+            practice = request("/estudar/" + mode)
+            self.assertNotIn("Gabarito", practice)
+            wrong = (PRACTICE_QUESTIONS[mode][4] + 1) % 5
+            practice = post("/responder", practice, mode=mode, qid=mode, choice=wrong, confidence=0)
+            self.assertIn("Gabarito", practice)
+            practice = post("/avancar", practice, mode=mode, qid=mode)
+            self.assertIn("Voltar à aula", practice)
+            self.assertIn("LGPD, anticorrupção e segurança cibernética", request("/erros"))
+            self.assertIn("Exercício para revisar", request("/curso"))
             page = post("/concluir-aula", page, lesson="b9")
             self.assertIn("Aula concluída", page)
             self.assertIn("1 de 21 aulas concluídas", request("/curso"))
