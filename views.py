@@ -1,7 +1,7 @@
 """Templates HTML com escape explícito de conteúdo dinâmico."""
 from html import escape
 
-from bnb_course import EXAM, LESSONS, MOCK, MOCK_IDS, PRACTICE, PRACTICE_PREFIX, PRACTICE_QUESTIONS, REFERENCES, STUDY_ORDER, SUBJECTS
+from bnb_course import EXAM, LESSONS, MOCKS, PRACTICE, PRACTICE_PREFIX, PRACTICE_QUESTIONS, REFERENCES, STUDY_ORDER, SUBJECTS
 from content import CONFIDENCE, EXAMS, QUESTIONS, SOURCE, material_for
 from engine import activity_title, due_cards, mock_result, mock_seconds, plan, recommendation, score
 
@@ -71,7 +71,7 @@ def onboarding(state, csrf):
 def home(account, state):
     exam = EXAMS[state["exam"]]
     url, title, why = recommendation(state)
-    attempts = [a for a in state["attempts"] if a["mode"] not in ("simulado", MOCK)]
+    attempts = [a for a in state["attempts"] if a["mode"] != "simulado" and a["mode"] not in MOCKS]
     accuracy = f'{sum(a["correct"] for a in attempts) / len(attempts):.0%}' if attempts else "—"
     secure = sum(a["correct"] and a["confidence"] == 0 for a in attempts)
     metrics = ((len(attempts), "Respostas em atividades de estudo"), (accuracy, "Taxa de acertos"),
@@ -114,14 +114,15 @@ def question_page(state, mode, csrf):
     index, ids = run["index"], run["ids"]
     prefix = f'<p class="kicker">{e(activity_title(mode))}</p>'
     reference = "do edital histórico" if state["exam"] == "bnb-2024" else "da trilha geral"
-    expired = mode == MOCK and not mock_seconds(run)
+    mock_fields = f'<input type="hidden" name="mode" value="{e(mode)}">'
+    expired = mode in MOCKS and not mock_seconds(run)
     if run.get("done") or expired:
         if expired and not run.get("done"):
-            return prefix + '<h1>Tempo encerrado</h1>' + form("/entregar-simulado-bnb", csrf, "", "Ver resultado")
+            return prefix + '<h1>Tempo encerrado</h1>' + form("/entregar-simulado-bnb", csrf, mock_fields, "Ver resultado")
         attempts = [a for a in state["attempts"] if a["mode"] == mode]
         points, maximum = score(attempts, state["exam"])
-        if mode == MOCK:
-            return prefix + full_mock_result(attempts)
+        if mode in MOCKS:
+            return prefix + mock_report(attempts, ids, MOCKS[mode].full)
         back = (link("/curso/" + mode.removeprefix(PRACTICE_PREFIX), "Voltar à aula")
                 if mode in PRACTICE_QUESTIONS else link("/", "Voltar ao início"))
         rows = "".join(f'<li><b>{e(QUESTIONS[a["qid"]][2])}</b><p>{"Acertou" if a["correct"] else "Errou"}. {e(QUESTIONS[a["qid"]][5])}</p></li>' for a in attempts)
@@ -137,7 +138,7 @@ def question_page(state, mode, csrf):
         return header + (f'<section class="card"><h2>{"Resposta correta" if attempt["correct"] else "Vamos revisar este ponto"}</h2>'
                          f'<p><strong>Gabarito</strong> {e(options[solution])}</p><p>{e(explanation)}</p>'
                          f'{form("/avancar", csrf, common, "Continuar")}</section>')
-    if mode == MOCK:
+    if mode in MOCKS:
         seconds = mock_seconds(run)
         header = (f'<p class="muted">Tempo restante <strong data-timer="{seconds}">'
                   f'{seconds // 3600:02d}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}</strong></p>'
@@ -147,7 +148,7 @@ def question_page(state, mode, csrf):
         choices += '<label class="option"><input type="radio" name="choice" value="-1" required>Em branco</label>'
         fields = common + f'<fieldset><legend>Escolha sua resposta</legend>{choices}</fieldset>'
         finish = '<details><summary>Encerrar o simulado agora</summary><p>As questões restantes ficam em branco.</p>'
-        finish += form("/entregar-simulado-bnb", csrf, "", "Entregar prova", "quiet") + '</details>'
+        finish += form("/entregar-simulado-bnb", csrf, mock_fields, "Entregar prova", "quiet") + '</details>'
         return header + f'<section class="card">{form("/responder", csrf, fields, "Salvar e avançar")}</section>' + finish
     choices = "".join(f'<label class="option"><input type="radio" name="choice" value="{i}" required>{e(option)}</label>'
                       for i, option in enumerate((*options, "Em branco")))
@@ -252,31 +253,49 @@ def simulations(state, csrf):
     html = '<h1>Simulados</h1><section class="card"><h2>Simulado parcial</h2><p>Treino curto com correção ao final.</p>'
     html += link("/estudar/simulado", "Abrir simulado parcial") + '</section>'
     if state["exam"] == EXAM:
-        run = state["runs"].get(MOCK)
-        if run:
-            label = "Ver resultado" if run.get("done") else "Retomar simulado completo"
-            button = link("/estudar/" + MOCK, label)
-        else:
-            button = form("/iniciar-simulado-bnb", csrf, "", "Iniciar prova")
-        html += (f'<section class="card"><h2>Simulado completo BNB</h2><p>60 questões autorais · 4 horas · 100 pontos</p>'
-                 f'<p>O cronômetro começa ao iniciar e continua se você sair. A correção aparece após a entrega.</p>{button}</section>')
+        for mode, mock in MOCKS.items():
+            run = state["runs"].get(mode)
+            if run:
+                label = "Ver resultado" if run.get("done") else "Retomar simulado"
+                button = link("/estudar/" + mode, label)
+            else:
+                field = f'<input type="hidden" name="mode" value="{mode}">'
+                button = form("/iniciar-simulado-bnb", csrf, field, "Iniciar prova")
+            duration = "4 horas · 100 pontos" if mock.full else f"{mock.seconds // 60} minutos"
+            html += (f'<section class="card"><h2>{e(mock.title)}</h2>'
+                     f'<p>{len(mock.ids)} questões autorais · {duration}</p>'
+                     f'<p>O cronômetro continua durante sua ausência. O gabarito aparece após a entrega.</p>{button}</section>')
     return html
 
 
-def full_mock_result(attempts):
-    points, total, meets_cutoff = mock_result(attempts)
-    score_rows = "".join(
-        f'<li>{e(EXAMS[EXAM]["subjects"][key][0])} · {points[key]}/{maximum} pontos</li>'
-        for key, maximum in zip(SUBJECTS, (10, 10, 80))
-    )
+def mock_report(attempts, ids, full):
+    correct_count = sum(a["correct"] for a in attempts)
+    if full:
+        points, total, meets_cutoff = mock_result(attempts)
+        score_rows = "".join(
+            f'<li>{e(EXAMS[EXAM]["subjects"][key][0])} · {points[key]}/{maximum} pontos</li>'
+            for key, maximum in zip(SUBJECTS, (10, 10, 80))
+        )
+        status = "Atingiu os cortes do edital de 2024" if meets_cutoff else "Ficou abaixo dos cortes do edital de 2024"
+        result = f'<h2>{total}/100 pontos</h2><p>{status}</p><ul>{score_rows}</ul>'
+    else:
+        result = f'<h2>{correct_count}/{len(ids)} acertos</h2><p>Resultado do treino temático.</p>'
     by_question = {a["qid"]: a for a in attempts}
+    topics = {}
+    for qid in ids:
+        topic = QUESTIONS[qid][1]
+        correct, count = topics.get(topic, (0, 0))
+        topics[topic] = (correct + bool(by_question.get(qid, {}).get("correct")), count + 1)
+    topic_rows = "".join(f'<li>{e(topic)} · {correct}/{count} acertos</li>'
+                         for topic, (correct, count) in topics.items())
     review = []
-    for qid in MOCK_IDS:
+    for qid in ids:
         _, _, prompt, options, correct, explanation = QUESTIONS[qid]
         selected = by_question.get(qid, {}).get("choice", -1)
         choice = options[selected] if selected >= 0 else "Em branco"
         review.append(f'<li><details><summary>{e(prompt)}</summary><p>Sua resposta · {e(choice)}</p>'
                       f'<p>Gabarito · {e(options[correct])}</p><p>{e(explanation)}</p></details></li>')
-    status = "Atingiu os cortes do edital de 2024" if meets_cutoff else "Ficou abaixo dos cortes do edital de 2024"
-    return (f'<h1>Resultado do simulado</h1><section class="card"><h2>{total}/100 pontos</h2><p>{status}</p>'
-            f'<ul>{score_rows}</ul></section><section class="card"><h2>Gabarito comentado</h2><ol>{"".join(review)}</ol></section>')
+    return (f'<h1>Resultado do simulado</h1><section class="card">{result}</section>'
+            f'<section class="card"><h2>Desempenho por assunto</h2><ul>{topic_rows}</ul></section>'
+            f'<section class="card"><h2>Gabarito comentado</h2><ol>{"".join(review)}</ol></section>'
+            + link("/simulados", "Voltar aos simulados"))

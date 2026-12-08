@@ -55,20 +55,52 @@ LESSONS = dict(load_lessons())
 STUDY_ORDER = tuple(slug for subject in ("bancos", "matematica", "portugues") for slug, unit in LESSONS.items() if unit.subject == subject)
 
 
-def load_questions():
+def load_questions(filename, prefix, positions=None):
     # Posições fixas para que as tentativas salvas continuem fazendo sentido.
-    positions = (1, 3, 0, 2, 4, 1, 0, 4, 2, 3, 2, 0, 4, 3, 1)
-    for index, row in enumerate(lines("bnb-questoes.txt")):
+    if positions is None:
+        positions = (1, 3, 0, 2, 4, 1, 0, 4, 2, 3, 2, 0, 4, 3, 1)
+    for index, row in enumerate(lines(filename)):
         slug, lesson, prompt, correct, *tail = row.split("|")
         *options, explanation = tail
         position = positions[index % len(positions)]
         options.insert(position, correct)
         unit = LESSONS[lesson]
-        yield "bnb-" + slug, (unit.subject, unit.title, prompt, tuple(options), position, explanation)
+        yield prefix + slug, (unit.subject, unit.title, prompt, tuple(options), position, explanation)
 
 
-QUESTIONS = dict(load_questions())
+@dataclass(frozen=True)
+class Mock:
+    title: str
+    seconds: int
+    ids: tuple[str, ...]
+    full: bool = False
+
+
+QUESTIONS = dict(load_questions("bnb-questoes.txt", "bnb-"))
 MOCK_IDS = tuple(QUESTIONS)
+MOCKS = {MOCK: Mock("Simulado completo BNB · Prova 1", SECONDS, MOCK_IDS, full=True)}
+PROVA_2 = "simulado-bnb-2"
+MOCK_CREDIT = "simulado-bnb-credito"
+MOCK_DIGITAL = "simulado-bnb-digital"
+
+second = dict(load_questions("bnb-prova-2.txt", "bnb2-", (
+    3, 0, 4, 4, 1, 2, 0, 2, 3, 1, 3, 1, 4, 0, 2,
+    2, 1, 3, 4, 0, 0, 3, 2, 1, 4, 2, 3, 1, 4, 0,
+    4, 1, 2, 0, 3, 0, 2, 4, 3, 1, 1, 4, 2, 0, 3,
+    3, 2, 4, 0, 1, 4, 2, 0, 3, 1, 1, 4, 0, 2, 3,
+)))
+thematic = dict(load_questions("bnb-simulados-tematicos.txt", "bnbt-", (
+    4, 1, 3, 0, 2, 1, 4, 2, 0, 3, 2, 0, 4, 3, 1, 3, 2, 1, 0, 4,
+)))
+QUESTIONS.update(second)
+QUESTIONS.update(thematic)
+MOCKS.update({
+    PROVA_2: Mock("Simulado completo BNB · Prova 2", SECONDS, tuple(second), full=True),
+    MOCK_CREDIT: Mock("Temático · Crédito e atuação do BNB", 35 * 60,
+                      tuple(key for key in thematic if key.startswith("bnbt-c"))),
+    MOCK_DIGITAL: Mock("Temático · Bancos digitais, LGPD e integridade", 35 * 60,
+                       tuple(key for key in thematic if key.startswith("bnbt-d"))),
+})
 
 PRACTICE_PREFIX = "pratica-"
 

@@ -20,8 +20,8 @@ O banco SQLite é criado ao lado do código. Para escolher outro banco, configur
 - Responda ao diagnóstico para recalcular a divisão do ciclo. A missão prioriza disciplinas com erros no diagnóstico.
 - Use **Continuar meus estudos** para abrir a próxima atividade ou retomar uma questão já respondida com a correção ainda aberta.
 - Em **Aulas e apostila**, abra as 21 aulas do Anexo IV, leia a teoria, o exemplo e o aprofundamento, resolva o exercício comentado e salve cartões para revisão. Cada aula tem uma questão exclusiva com correção imediata. O índice do curso sinaliza quais exercícios precisam de revisão. A conclusão de cada aula fica no seu perfil.
-- Em **Simulados**, escolha o treino parcial de 6 itens ou a prova completa de 60 questões autorais, com 10 de Português, 10 de Matemática e 40 de Bancários. O cronômetro de 4 horas começa ao iniciar e segue durante a ausência. A prova avança a cada resposta e permite entrega antecipada.
-- Consulte o gabarito comentado após a entrega. O resultado mostra os pontos por disciplina e a aplicação dos cortes históricos. Use o caderno de erros para gerar flashcards e classificá-los na revisão.
+- Em **Simulados**, escolha o treino parcial de 6 itens, duas provas completas de 60 questões autorais cada, ou dois treinos temáticos de 10 questões cada. As provas completas têm 10 questões de Português, 10 de Matemática e 40 de Bancários por edição, com 4 horas de duração. Os temáticos de Crédito e atuação do BNB e de Bancos digitais, LGPD e integridade duram 35 minutos cada. O cronômetro segue durante a ausência e a entrega pode ser antecipada.
+- Consulte o gabarito comentado após a entrega. O resultado mostra os acertos por assunto. As provas completas também mostram pontos por disciplina e os cortes históricos. Use o caderno de erros para gerar flashcards e classificá-los na revisão.
 
 A referência é o edital de 2024. As aulas são textuais e cobrem os blocos do programa em formato de fichas de estudo.
 

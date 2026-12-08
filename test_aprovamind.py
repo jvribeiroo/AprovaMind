@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 from urllib.request import HTTPCookieProcessor, build_opener
 
 import engine
-from bnb_course import LESSONS, MOCK, MOCK_IDS, PRACTICE_QUESTIONS, QUESTIONS
+from bnb_course import LESSONS, MOCK, MOCK_CREDIT, MOCK_DIGITAL, MOCK_IDS, MOCKS, PRACTICE_QUESTIONS, PROVA_2, QUESTIONS
 
 
 class RulesTest(unittest.TestCase):
@@ -49,6 +49,26 @@ class RulesTest(unittest.TestCase):
         for attempt in state["attempts"]:
             attempt["correct"] = attempt["subject"] != "portugues"
         self.assertEqual(engine.mock_result(state["attempts"])[1:], (90, False))
+
+    def test_mock_banks_are_independent_and_balanced(self):
+        from collections import Counter
+
+        all_ids = [key for mock in MOCKS.values() for key in mock.ids]
+        self.assertEqual(len(all_ids), 140)
+        self.assertEqual(len(set(all_ids)), len(all_ids))
+        self.assertEqual(len({QUESTIONS[key][2] for key in all_ids}), len(all_ids))
+        self.assertTrue(set(all_ids).isdisjoint(PRACTICE_QUESTIONS))
+        for mock in MOCKS.values():
+            self.assertTrue(all(len(set(QUESTIONS[key][3])) == 5 for key in mock.ids))
+            if mock.full:
+                self.assertEqual(mock.seconds, 14400)
+                self.assertEqual(Counter(QUESTIONS[key][0] for key in mock.ids),
+                                 {"portugues": 10, "matematica": 10, "bancos": 40})
+                self.assertEqual(Counter(QUESTIONS[key][4] for key in mock.ids),
+                                 {position: 12 for position in range(5)})
+            else:
+                self.assertEqual(mock.seconds, 2100)
+                self.assertEqual(len(mock.ids), 10)
 
     def test_review_intervals(self):
         now = datetime(2026, 12, 7, tzinfo=timezone.utc)
@@ -193,3 +213,16 @@ class JourneyTest(unittest.TestCase):
             self.assertIn("100/100 pontos", page)
             self.assertIn("Atingiu os cortes do edital", page)
             self.assertIn("Gabarito comentado", page)
+
+            for mode in (PROVA_2, MOCK_CREDIT, MOCK_DIGITAL):
+                mock = MOCKS[mode]
+                page = post("/iniciar-simulado-bnb", request("/simulados"), mode=mode)
+                self.assertIn(f"Questão 1 de {len(mock.ids)}", page)
+                self.assertNotIn("Gabarito", page)
+                for key in mock.ids:
+                    page = post("/responder", page, mode=mode, qid=key, choice=QUESTIONS[key][4])
+                expected = "100/100 pontos" if mock.full else "10/10 acertos"
+                self.assertIn(expected, page)
+                self.assertIn("Desempenho por assunto", page)
+                self.assertIn("Gabarito comentado", page)
+            self.assertIn("100/100 pontos", request("/estudar/" + MOCK))
