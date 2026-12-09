@@ -209,10 +209,24 @@ class JourneyTest(unittest.TestCase):
             page = post("/iniciar-simulado-bnb", request("/simulados"))
             self.assertIn("Questão 1 de 60", page)
             self.assertIn("Tempo restante", page)
+            first = MOCK_IDS[0]
+            correct = QUESTIONS[first][4]
+            page = post("/responder", page, mode=MOCK, qid=first, choice=(correct + 1) % 5, marked=1)
+            self.assertIn("Questão 2 de 60", page)
+            self.assertIn("Questão 1 · Respondida · Marcada para revisão", page)
+            page = post("/responder", page, mode=MOCK, jump=59)
+            self.assertIn("Questão 60 de 60", page)
+            self.assertIn("59 em branco · 1 marcadas", page)
+            page = post("/responder", page, mode=MOCK, jump=0)
+            self.assertIn(f'value="{(correct + 1) % 5}" checked', page)
+            self.assertIn('name="marked" value="1" checked', page)
             for index, qid in enumerate(MOCK_IDS, start=1):
                 self.assertIn(f"Questão {index} de 60", page)
                 self.assertNotIn("Gabarito", page)
                 page = post("/responder", page, mode=MOCK, qid=qid, choice=QUESTIONS[qid][4])
+            self.assertNotIn("Gabarito", page)
+            self.assertIn("0 em branco · 0 marcadas", page)
+            page = post("/entregar-simulado-bnb", page, mode=MOCK)
             self.assertIn("100/100 pontos", page)
             self.assertIn("Atingiu os cortes do edital", page)
             self.assertIn("Gabarito comentado", page)
@@ -224,6 +238,8 @@ class JourneyTest(unittest.TestCase):
                 self.assertNotIn("Gabarito", page)
                 for key in mock.ids:
                     page = post("/responder", page, mode=mode, qid=key, choice=QUESTIONS[key][4])
+                self.assertNotIn("Gabarito", page)
+                page = post("/entregar-simulado-bnb", page, mode=mode)
                 expected = "100/100 pontos" if mock.full else "10/10 acertos"
                 self.assertIn(expected, page)
                 self.assertIn("Desempenho por assunto", page)

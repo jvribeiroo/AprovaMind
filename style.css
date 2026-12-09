@@ -58,3 +58,23 @@ progress { width:100%; height:.7rem; accent-color:var(--primary); margin-bottom:
  :root { --ink:#f0effc; --muted:#bac2de; --paper:#1c2235; --bg:#121729; --line:#3c4664; --primary:#6754db }
  a:not(.action) { color:#c7bdff }
 }
+
+.question-map {
+  grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+  gap: .5rem;
+}
+
+.question-map button {
+  width: 100%;
+  text-align: left;
+}
+
+.question-map small {
+  display: block;
+  font-weight: 400;
+}
+
+.question-map [aria-current="step"] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}

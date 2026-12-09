@@ -131,8 +131,10 @@ def question_page(state, mode, csrf):
     qid = ids[index]
     _, topic, question, options, solution, explanation = QUESTIONS[qid]
     common = f'<input type="hidden" name="qid" value="{qid}"><input type="hidden" name="mode" value="{mode}"><input type="hidden" name="exam" value="{state["exam"]}">'
+    progress = (sum(a["choice"] >= 0 for a in state["attempts"] if a["mode"] == mode)
+                if mode in MOCKS else index)
     header = prefix + (f'<p class="muted">Questão {index + 1} de {len(ids)} · {e(topic)} · Autoral</p>'
-                       f'<progress aria-label="Progresso da atividade" value="{index}" max="{len(ids)}"></progress><h1>{e(question)}</h1>')
+                       f'<progress aria-label="Progresso da atividade" value="{progress}" max="{len(ids)}"></progress><h1>{e(question)}</h1>')
     if run.get("feedback"):
         attempt = next(a for a in state["attempts"] if a["qid"] == qid and a["mode"] == mode)
         return header + (f'<section class="card"><h2>{"Resposta correta" if attempt["correct"] else "Vamos revisar este ponto"}</h2>'
@@ -143,19 +145,47 @@ def question_page(state, mode, csrf):
         header = (f'<p class="muted">Tempo restante <strong data-timer="{seconds}">'
                   f'{seconds // 3600:02d}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}</strong></p>'
                   '<script src="/timer.js" defer></script>' + header)
-        choices = "".join(f'<label class="option"><input type="radio" name="choice" value="{i}" required>'
-                          f'{chr(65 + i)}. {e(option)}</label>' for i, option in enumerate(options))
-        choices += '<label class="option"><input type="radio" name="choice" value="-1" required>Em branco</label>'
-        fields = common + f'<fieldset><legend>Escolha sua resposta</legend>{choices}</fieldset>'
-        finish = '<details><summary>Encerrar o simulado agora</summary><p>As questões restantes ficam em branco.</p>'
-        finish += form("/entregar-simulado-bnb", csrf, mock_fields, "Entregar prova", "quiet") + '</details>'
-        return header + f'<section class="card">{form("/responder", csrf, fields, "Salvar e avançar")}</section>' + finish
+        return header + mock_controls(state, mode, csrf, common, mock_fields, options)
     choices = "".join(f'<label class="option"><input type="radio" name="choice" value="{i}" required>{e(option)}</label>'
                       for i, option in enumerate((*options, "Em branco")))
     confidence = "".join(f'<option value="{i}">{e(value)}</option>' for i, value in enumerate(CONFIDENCE))
     fields = (f'{common}<fieldset><legend>Escolha sua resposta</legend>{choices}</fieldset>'
               f'<label>Grau de confiança<select name="confidence" required><option value="">Selecione</option>{confidence}</select></label>')
     return header + f'<section class="card">{form("/responder", csrf, fields, "Salvar resposta" if mode == "simulado" else "Confirmar resposta")}</section>'
+
+
+def mock_controls(state, mode, csrf, common, mock_fields, options):
+    run = state["runs"][mode]
+    index, ids = run["index"], run["ids"]
+    qid = ids[index]
+    answers = {a["qid"]: a["choice"] for a in state["attempts"] if a["mode"] == mode}
+    selected = answers.get(qid, -1)
+    marked = set(run.get("marked", []))
+    choices = []
+    for value, option in (*enumerate(options), (-1, "Em branco")):
+        label = f"{chr(65 + value)}. {option}" if value >= 0 else option
+        checked = "checked" if selected == value else ""
+        choices.append(f'<label class="option"><input type="radio" name="choice" value="{value}" {checked}>{e(label)}</label>')
+    mark = "checked" if qid in marked else ""
+    fields = (common + f'<fieldset><legend>Escolha sua resposta</legend>{"".join(choices)}</fieldset>'
+              f'<label class="option"><input type="checkbox" name="marked" value="1" {mark}>Marcar para revisão</label>')
+    submit_label = "Salvar resposta" if index == len(ids) - 1 else "Salvar e avançar"
+    jump_buttons = []
+    for number, key in enumerate(ids):
+        status = "Respondida" if answers.get(key, -1) >= 0 else "Em branco"
+        if key in marked:
+            status += " · Marcada para revisão"
+        current = 'aria-current="step"' if number == index else ""
+        jump_buttons.append(f'<button class="quiet" name="jump" value="{number}" {current}'
+                            f' aria-label="Questão {number + 1} · {status}">{number + 1}<small>{status}</small></button>')
+    navigation = (f'<form class="question-map" method="post" action="/responder">'
+                  f'<input type="hidden" name="csrf" value="{e(csrf)}">{mock_fields}{"".join(jump_buttons)}</form>')
+    blanks = len(ids) - sum(answers.get(key, -1) >= 0 for key in ids)
+    finish = (f'<details><summary>Revisar e entregar</summary><p>{blanks} em branco · {len(marked)} marcadas.</p>'
+              f'{form("/entregar-simulado-bnb", csrf, mock_fields, "Entregar prova", "quiet")}</details>')
+    return (f'<section class="card">{form("/responder", csrf, fields, submit_label)}</section>'
+            f'<section class="card"><h2>Mapa de questões</h2><p>Salve a resposta antes de usar o mapa.</p>{navigation}</section>'
+            f'<section class="card">{finish}</section>')
 
 
 def materials(state, csrf):

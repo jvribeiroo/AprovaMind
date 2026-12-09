@@ -117,6 +117,9 @@ def answer(state, mode, qid, choice, confidence):
         "qid": qid, "subject": subject, "topic": topic, "choice": choice, "confidence": confidence,
         "correct": choice == solution, "mode": mode, "at": now().isoformat(),
     }
+    if mode in MOCKS:
+        state["attempts"] = [previous for previous in state["attempts"]
+                             if (previous["mode"], previous["qid"]) != (mode, qid)]
     state["attempts"].append(attempt)
     return attempt
 

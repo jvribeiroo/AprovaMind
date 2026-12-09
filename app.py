@@ -58,11 +58,8 @@ def update(conn, account, state, action, data):
         mode = data.get("mode")
         if not engine.allowed_mode(state, mode):
             raise ValueError("Atividade inválida.")
-        if mode in MOCKS and mode not in state["runs"]:
-            return "/simulados"
-        if mode in MOCKS and not engine.mock_seconds(state["runs"][mode]):
-            engine.finish_mock(state, mode)
-            return "/estudar/" + mode
+        if mode in MOCKS:
+            return update_mock_answer(state, mode, action, data)
         run = state["runs"].setdefault(mode, {
             "ids": engine.question_ids(state, mode), "index": 0, "feedback": False,
         })
@@ -70,8 +67,8 @@ def update(conn, account, state, action, data):
         if run.get("done") or run["ids"][run["index"]] != data.get("qid") or data.get("exam", state["exam"]) != state["exam"]:
             return destination
         if action == "/responder" and not run["feedback"]:
-            attempt = engine.answer(state, mode, data["qid"], int(data["choice"]), 3 if mode in MOCKS else int(data["confidence"]))
-            if mode == "simulado" or mode in MOCKS:
+            attempt = engine.answer(state, mode, data["qid"], int(data["choice"]), int(data["confidence"]))
+            if mode == "simulado":
                 run["index"] += 1
             else:
                 engine.record_errors(state, [attempt])
@@ -80,12 +77,9 @@ def update(conn, account, state, action, data):
             run["index"] += 1
             run["feedback"] = False
         if run["index"] == len(run["ids"]):
-            if mode in MOCKS:
-                engine.finish_mock(state, mode)
-            else:
-                run["done"] = True
-                if mode == "simulado":
-                    engine.record_errors(state, [a for a in state["attempts"] if a["mode"] == mode])
+            run["done"] = True
+            if mode == "simulado":
+                engine.record_errors(state, [a for a in state["attempts"] if a["mode"] == mode])
         return destination
     if action == "/cartao":
         preset = None
@@ -123,6 +117,38 @@ def update(conn, account, state, action, data):
             engine.review(state["cards"][key], rating)
         return "/revisar"
     raise ValueError("Ação desconhecida.")
+
+
+def update_mock_answer(state, mode, action, data):
+    run = state["runs"].get(mode)
+    if run is None:
+        return "/simulados"
+    destination = "/estudar/" + mode
+    if run.get("done"):
+        return destination
+    if not engine.mock_seconds(run):
+        engine.finish_mock(state, mode)
+        return destination
+    if action != "/responder" or data.get("exam", state["exam"]) != state["exam"]:
+        return destination
+    if "jump" in data:
+        target = int(data["jump"])
+        if not 0 <= target < len(run["ids"]):
+            raise ValueError("Questão inválida.")
+        run["index"] = target
+        return destination
+    qid = data.get("qid")
+    if qid != run["ids"][run["index"]]:
+        return destination
+    choice = int(data.get("choice", "-1"))
+    engine.answer(state, mode, qid, choice, 3)
+    marked = run.setdefault("marked", [])
+    if data.get("marked") == "1" and qid not in marked:
+        marked.append(qid)
+    elif data.get("marked") != "1" and qid in marked:
+        marked.remove(qid)
+    run["index"] = min(run["index"] + 1, len(run["ids"]) - 1)
+    return destination
 
 
 class Handler(BaseHTTPRequestHandler):
