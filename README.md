@@ -23,6 +23,8 @@ O banco SQLite é criado ao lado do código. Para escolher outro banco, configur
 - Em **Simulados**, escolha o treino parcial de 6 itens, duas provas completas de 60 questões autorais cada, ou dois treinos temáticos de 10 questões cada. As provas completas têm 10 questões de Português, 10 de Matemática e 40 de Bancários por edição, com 4 horas de duração. Os temáticos de Crédito e atuação do BNB e de Bancos digitais, LGPD e integridade duram 35 minutos cada. O cronômetro segue durante a ausência. Nos simulados cronometrados, salve respostas e marcações, use o mapa para pular ou voltar a uma questão e confira o total em branco antes de entregar.
 - Consulte o gabarito comentado após a entrega. O resultado mostra os acertos por assunto. As provas completas também mostram pontos por disciplina e os cortes históricos. Use o caderno de erros para gerar flashcards e classificá-los na revisão.
 
+- Em **Desempenho**, acompanhe o aproveitamento por disciplina, as prioridades de revisão e a diferença de pontuação entre as duas últimas provas completas. O painel considera simulados após a entrega.
+
 O curso reúne 205 questões autorais entre atividades introdutórias, exercícios por aula e simulados cronometrados. A referência é o edital de 2024. As aulas são textuais e cobrem os blocos do programa em formato de fichas de estudo.
 
 ## Verificar

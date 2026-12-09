@@ -213,6 +213,9 @@ class JourneyTest(unittest.TestCase):
             correct = QUESTIONS[first][4]
             page = post("/responder", page, mode=MOCK, qid=first, choice=(correct + 1) % 5, marked=1)
             self.assertIn("Questão 2 de 60", page)
+            dashboard = request("/desempenho")
+            self.assertNotIn("Simulado completo BNB · Prova 1", dashboard)
+            self.assertIn("Resultados da preparação ativa", dashboard)
             self.assertIn("Questão 1 · Respondida · Marcada para revisão", page)
             page = post("/responder", page, mode=MOCK, jump=59)
             self.assertIn("Questão 60 de 60", page)
@@ -245,6 +248,13 @@ class JourneyTest(unittest.TestCase):
                 self.assertIn("Desempenho por assunto", page)
                 self.assertIn("Gabarito comentado", page)
             self.assertIn("100/100 pontos", request("/estudar/" + MOCK))
+            dashboard = request("/desempenho")
+            self.assertIn("Simulado completo BNB · Prova 1", dashboard)
+            self.assertIn("Simulado completo BNB · Prova 2", dashboard)
+            self.assertIn("+0 pontos", dashboard)
+            self.assertIn("Prioridades de revisão", dashboard)
+            self.assertIn('/curso/b9', dashboard)
+            self.assertNotIn("Simulado completo BNB", request("/desempenho", browser=other))
 
             mode = "pratica-b4-investimentos"
             page = request("/curso/b4-investimentos")

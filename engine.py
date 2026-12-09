@@ -185,3 +185,44 @@ def mock_result(attempts):
     total = sum(points.values())
     meets_cutoff = total >= 50 and points["portugues"] + points["matematica"] >= 10 and points["bancos"] >= 40 and all(points.values())
     return points, total, bool(meets_cutoff)
+
+
+def performance(state):
+    """Conta respostas de estudo e provas entregues, incluindo omissões na prova."""
+    runs = state["runs"]
+    subjects, topics, history = {}, {}, []
+    mock_attempts = {}
+    for attempt in state["attempts"]:
+        mode = attempt["mode"]
+        if mode in MOCKS:
+            mock_attempts.setdefault(mode, {})[attempt["qid"]] = attempt
+        elif mode != "simulado" or runs.get(mode, {}).get("done"):
+            add_performance(subjects, topics, attempt["qid"], attempt["correct"])
+
+    for mode in MOCKS:
+        run = runs.get(mode)
+        if not run or not run.get("done"):
+            continue
+        attempts = mock_attempts.get(mode, {})
+        ids = run["ids"]
+        for qid in ids:
+            add_performance(subjects, topics, qid, attempts.get(qid, {}).get("correct", False))
+        points, total, cutoff = mock_result(attempts.values()) if MOCKS[mode].full else (None, None, None)
+        history.append({
+            "mode": mode, "finished": run.get("finished_at", ""),
+            "correct": sum(attempt["correct"] for attempt in attempts.values()), "count": len(ids),
+            "score": total, "points": points, "cutoff": cutoff,
+        })
+    history.sort(key=lambda item: item["finished"], reverse=True)
+    priorities = sorted(
+        ((key, correct, total) for key, (correct, total) in topics.items() if correct < total),
+        key=lambda row: (-(row[2] - row[1]), row[1] / row[2], row[0][1]),
+    )
+    return subjects, priorities, history
+
+
+def add_performance(subjects, topics, qid, correct):
+    subject, topic, *_ = QUESTIONS[qid]
+    for bucket, key in ((subjects, subject), (topics, (subject, topic))):
+        hits, total = bucket.get(key, (0, 0))
+        bucket[key] = hits + correct, total + 1

@@ -3,7 +3,7 @@ from html import escape
 
 from bnb_course import EXAM, LESSONS, MOCKS, PRACTICE, PRACTICE_PREFIX, PRACTICE_QUESTIONS, PRACTICE_SETS, REFERENCES, STUDY_ORDER, SUBJECTS
 from content import CONFIDENCE, EXAMS, QUESTIONS, SOURCE, material_for
-from engine import activity_title, due_cards, mock_result, mock_seconds, plan, recommendation, score
+from engine import activity_title, due_cards, mock_result, mock_seconds, performance, plan, recommendation, score
 
 
 def e(value):
@@ -21,7 +21,7 @@ def link(path, label):
 
 def document(title, html, account=None, path="/"):
     links = (("/", "Início"), ("/plano", "Meu plano"), ("/edital", "Edital"), ("/materiais", "Aulas e apostila"),
-             ("/revisar", "Revisar"), ("/erros", "Caderno de erros"), ("/simulados", "Simulados"))
+             ("/revisar", "Revisar"), ("/erros", "Caderno de erros"), ("/simulados", "Simulados"), ("/desempenho", "Desempenho"))
     nav = "".join(
         f'<a href="{url}" {"aria-current=page" if path == url else ""}>{label}</a>' for url, label in links
     ) if account else ""
@@ -345,3 +345,52 @@ def mock_report(attempts, ids, full):
             f'<section class="card"><h2>Desempenho por assunto</h2><ul>{topic_rows}</ul></section>'
             f'<section class="card"><h2>Gabarito comentado</h2><ol>{"".join(review)}</ol></section>'
             + link("/simulados", "Voltar aos simulados"))
+
+
+def performance_page(state):
+    subjects, priorities, history = performance(state)
+    names = EXAMS[state["exam"]]["subjects"]
+    header = '<h1>Desempenho</h1><p class="muted">Resultados da preparação ativa.</p>'
+    if not subjects:
+        return header + '<section class="card"><p>Conclua uma atividade para ver seus primeiros resultados.</p>' + link("/", "Ir para meus estudos") + '</section>'
+
+    rows = []
+    for key, (name, *_) in names.items():
+        correct, total = subjects.get(key, (0, 0))
+        if total:
+            value = f'{correct}/{total} acertos · {correct / total:.0%}'
+            meter = f'<progress aria-label="{e(name)}" value="{correct}" max="{total}"></progress>'
+        else:
+            value, meter = "Sem respostas avaliadas", ""
+        rows.append(f'<li><strong>{e(name)}</strong><p>{value}</p>{meter}</li>')
+
+    lessons = {lesson.title: slug for slug, lesson in LESSONS.items()} if state["exam"] == EXAM else {}
+    review = []
+    for (subject, topic), correct, total in priorities[:8]:
+        slug = lessons.get(topic)
+        label = f'<a href="/curso/{slug}">{e(topic)}</a>' if slug else e(topic)
+        review.append(f'<li>{label}<p>{e(names[subject][0])} · {total - correct} a revisar em {total} questões</p></li>')
+    review_list = f'<ol>{"".join(review)}</ol>' if review else '<p>Os assuntos com erros ou omissões aparecem aqui.</p>'
+
+    exams = []
+    for result in history:
+        mode = result["mode"]
+        title = e(activity_title(mode))
+        score_label = f'{result["correct"]}/{result["count"]} acertos'
+        if result["score"] is not None:
+            score_label += f' · {result["score"]}/100 pontos'
+            score_label += ' · Atingiu os cortes' if result["cutoff"] else ' · Abaixo dos cortes'
+        exams.append(f'<li><a href="/estudar/{mode}">{title}</a><p>{score_label}</p></li>')
+    full = [result for result in history if result["score"] is not None]
+    change = ""
+    if len(full) >= 2:
+        delta = full[0]["score"] - full[1]["score"]
+        change = f'<p><strong>{delta:+d} pontos</strong> entre as duas últimas provas completas.</p>'
+    history_list = f'<ul>{"".join(exams)}</ul>' if exams else '<p>Os simulados cronometrados aparecem aqui após a entrega.</p>'
+
+    return (header + f'<section class="card"><h2>Acertos por disciplina</h2>'
+            f'<p>Inclui exercícios respondidos e questões em branco nas provas cronometradas entregues.</p>'
+            f'<ul>{"".join(rows)}</ul></section>'
+            f'<section class="card"><h2>Prioridades de revisão</h2>{review_list}'
+            f'<a href="/erros">Abrir caderno de erros</a></section>'
+            f'<section class="card"><h2>Histórico de simulados</h2>{change}{history_list}</section>')

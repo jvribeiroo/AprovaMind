@@ -207,6 +207,8 @@ class Handler(BaseHTTPRequestHandler):
             content = views.plan_page(state, csrf)
         elif path == "/edital":
             content = views.edital(state)
+        elif path == "/desempenho":
+            content = views.performance_page(state)
         elif path == "/simulados":
             content = views.simulations(state, csrf)
         elif path in ("/materiais", "/curso"):
